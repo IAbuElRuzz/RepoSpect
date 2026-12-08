@@ -125,7 +125,7 @@
       "user_problem": "Consumers cannot rely on syntax-only tests",
       "user_segment": "Security/platform engineers",
       "proposed_solution": "Pin report/SARIF/CycloneDX schemas; fix metadata/version/coverage; document fingerprint compatibility",
-      "current_implementation_status": "Exports and schema_version exist, validation absent",
+      "current_implementation_status": "Locally validated scan-report batch: pinned schemas, tool/fingerprint versions, deduplicated inventory identities and coverage; diff contracts and resolved dependency relationships remain P13/P19",
       "evidence": [
         "internal/reporting/report.go: Write; internal/reporting/report_test.go: TestFormats; pkg/findings/findings.go"
       ],
@@ -155,7 +155,8 @@
       ],
       "milestone": "v0.1",
       "issue_status": "local draft; not published",
-      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication",
+      "execution_validation": "Offline positive/negative schema tests, legacy identity fixture, version/write-failure regressions, go test -race ./..., go vet ./..., native release-version smoke; docs/REPORT_CONTRACTS.md"
     },
     {
       "id": "RS-P05",
@@ -164,9 +165,9 @@
       "user_problem": "No binary release exists",
       "user_segment": "Individual developers",
       "proposed_solution": "Exercise existing pinned GoReleaser config, package demo/docs and record native target status",
-      "current_implementation_status": "Configured, not executed here",
+      "current_implementation_status": "Partially validated locally: six snapshot archives, checksums/links and macOS amd64 packaged smoke pass; hosted native matrix and manual installation trials pending",
       "evidence": [
-        ".goreleaser.yaml; .github/workflows/release.yml; RELEASE_STRATEGY.md"
+        ".goreleaser.yaml; .github/workflows/package.yml; scripts/release_smoke.py; docs/INSTALLATION.md; docs/RELEASE_STRATEGY.md"
       ],
       "expected_adoption_impact": "High: remove Go prerequisite",
       "expected_security_impact": "Medium: reproducible install process",
@@ -196,7 +197,9 @@
       ],
       "milestone": "v0.1",
       "issue_status": "local draft; not published",
-      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication",
+      "execution_status": "partial-local-validation",
+      "execution_validation": "GoReleaser v2.8.2 check and six-target snapshot passed; SHA-256, packaged links and native darwin/amd64 demo/exits/config passed; four Python regressions passed. Hosted workflow configured, not run; other native targets experimental; no release published."
     },
     {
       "id": "RS-P06",

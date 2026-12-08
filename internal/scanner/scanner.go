@@ -49,7 +49,7 @@ func stable(parts ...string) string {
 	return hex.EncodeToString(h[:8])
 }
 func (e Engine) Scan(ctx context.Context, root string) (f.Report, error) {
-	r := f.Report{SchemaVersion: "1.1", Findings: []f.Finding{}, Graph: f.Graph{Nodes: []f.Node{}, Edges: []f.Edge{}}, Components: []f.Component{}, Coverage: []string{"bounded local text inspection", "npm script references", "heuristic behavior rules"}, Complete: true, Limitations: []string{"Static indicators do not prove execution or compromise", "No AST, general dataflow or binary analysis; transitive inventory limited to npm locks", "No vulnerability database queried; absence of findings is not a clean bill of health"}}
+	r := f.Report{SchemaVersion: f.SchemaVersion, ToolVersion: f.DevelopmentVersion, FingerprintVersion: f.FingerprintVersion, Findings: []f.Finding{}, Graph: f.Graph{Nodes: []f.Node{}, Edges: []f.Edge{}}, Components: []f.Component{}, Coverage: []string{"bounded local text inspection", "npm script references", "heuristic behavior rules"}, Complete: true, Limitations: []string{"Static indicators do not prove execution or compromise", "No AST, general dataflow or binary analysis; transitive inventory limited to npm locks", "No vulnerability database queried; absence of findings is not a clean bill of health"}}
 	root, err := filepath.Abs(root)
 	if err != nil {
 		return r, err

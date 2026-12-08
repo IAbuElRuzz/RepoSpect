@@ -37,3 +37,37 @@ func TestDiagnosticRedaction(t *testing.T) {
 		}
 	}
 }
+
+func TestVersionMatchesReports(t *testing.T) {
+	previous := version
+	version = "9.8.7-test"
+	t.Cleanup(func() { version = previous })
+	var out, diagnostic bytes.Buffer
+	if run(context.Background(), []string{"version"}, &out, &diagnostic) != 0 || strings.TrimSpace(out.String()) != version {
+		t.Fatal("version command mismatch")
+	}
+	root := t.TempDir()
+	for _, format := range []string{"json", "sarif", "sbom"} {
+		out.Reset()
+		diagnostic.Reset()
+		if run(context.Background(), []string{"scan", root, "--offline", "--format", format}, &out, &diagnostic) != 0 {
+			t.Fatal(diagnostic.String())
+		}
+		var doc map[string]any
+		if err := json.Unmarshal(out.Bytes(), &doc); err != nil {
+			t.Fatal(err)
+		}
+		var got any
+		switch format {
+		case "json":
+			got = doc["tool_version"]
+		case "sarif":
+			got = doc["runs"].([]any)[0].(map[string]any)["tool"].(map[string]any)["driver"].(map[string]any)["version"]
+		case "sbom":
+			got = doc["metadata"].(map[string]any)["tools"].([]any)[0].(map[string]any)["version"]
+		}
+		if got != version {
+			t.Fatalf("%s version %v != %s", format, got, version)
+		}
+	}
+}

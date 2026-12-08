@@ -48,7 +48,7 @@ Inspect hosted CI, the rendered README and asset links. Enable private vulnerabi
 
 ## Versioned releases
 
-The current GoReleaser configuration creates **draft** releases with macOS/Linux/Windows amd64/arm64 archives and checksums. The hosted release workflow has not been validated yet. Code signing and release provenance signing are not configured.
+The current GoReleaser configuration creates **draft** releases with macOS/Linux/Windows amd64/arm64 archives and checksums. Local snapshots now pass six-target packaging/checksum/link checks and macOS amd64 packaged smoke. A read-only three-OS package workflow gates the draft-release job, but hosted packaging and the tagged-release path have not been validated yet. Code signing and release provenance signing are not configured. See [the installation evidence](INSTALLATION.md) and [release strategy](RELEASE_STRATEGY.md).
 
 Before a first tagged pre-release:
 

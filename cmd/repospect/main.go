@@ -21,7 +21,7 @@ import (
 	f "github.com/IAbuElRuzz/RepoSpect/pkg/findings"
 )
 
-var version = "0.1.0-dev"
+var version = f.DevelopmentVersion
 
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -187,6 +187,7 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if len(options.Suppress) > 0 {
 		report.Coverage = append(report.Coverage, "Configured suppressions applied; see supplied configuration for reasons")
 	}
+	report.ToolVersion = version
 	if err := reporting.Write(out, report, *format); err != nil {
 		return fail(err)
 	}

@@ -67,7 +67,7 @@ Labels: priority:P0, area:contracts. Milestone: v0.1. Epic: Contracts. Dependenc
 
 Consumers cannot rely on syntax-only tests. Pin report/SARIF/CycloneDX schemas; fix metadata/version/coverage; document fingerprint compatibility.
 
-Evidence: internal/reporting/report.go: Write; internal/reporting/report_test.go: TestFormats; pkg/findings/findings.go. Current state: Exports and schema_version exist, validation absent.
+Evidence: internal/reporting/report.go: Write; internal/reporting/report_test.go: TestFormats; pkg/findings/findings.go. Current state: Locally validated scan-report batch: pinned schemas, tool/fingerprint versions, deduplicated inventory identities and coverage; diff contracts and resolved dependency relationships remain P13/P19.
 
 Acceptance criteria:
 
@@ -87,7 +87,7 @@ Labels: priority:P0, area:distribution. Milestone: v0.1. Epic: Distribution. Dep
 
 No binary release exists. Exercise existing pinned GoReleaser config, package demo/docs and record native target status.
 
-Evidence: .goreleaser.yaml; .github/workflows/release.yml; RELEASE_STRATEGY.md. Current state: Configured, not executed here.
+Evidence: .goreleaser.yaml; .github/workflows/package.yml; scripts/release_smoke.py; docs/INSTALLATION.md; docs/RELEASE_STRATEGY.md. Current state: Partially validated locally: six snapshot archives, checksums/links and macOS amd64 packaged smoke pass; hosted native matrix and manual installation trials pending.
 
 Acceptance criteria:
 

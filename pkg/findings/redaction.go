@@ -50,7 +50,7 @@ func (v Finding) Redacted() Finding {
 	return v
 }
 func (r Report) Redacted() Report {
-	r.SchemaVersion = RedactText(r.SchemaVersion)
+	redactFields(&r.SchemaVersion, &r.ToolVersion, &r.FingerprintVersion)
 	r.Findings = slices.Clone(r.Findings)
 	for i := range r.Findings {
 		r.Findings[i] = r.Findings[i].Redacted()

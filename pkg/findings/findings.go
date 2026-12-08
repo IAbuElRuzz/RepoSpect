@@ -1,5 +1,11 @@
 package findings
 
+const (
+	SchemaVersion      = "1.2"
+	FingerprintVersion = "1"
+	DevelopmentVersion = "0.1.0-dev"
+)
+
 // Evidence describes a static observation, never proof of runtime execution.
 type Evidence struct {
 	File        string `json:"file"`
@@ -47,18 +53,20 @@ type Component struct {
 	Ecosystem string `json:"ecosystem"`
 }
 type Report struct {
-	SchemaVersion string           `json:"schema_version"`
-	Findings      []Finding        `json:"findings"`
-	Graph         Graph            `json:"graph"`
-	Components    []Component      `json:"components"`
-	Modules       []ModuleCoverage `json:"modules"`
-	Suppressions  []Suppression    `json:"suppressions,omitempty"`
-	Coverage      []string         `json:"coverage"`
-	Limitations   []string         `json:"limitations"`
-	Files         int              `json:"files"`
-	Bytes         int64            `json:"bytes"`
-	Risk          int              `json:"risk_score"`
-	Complete      bool             `json:"complete"`
+	SchemaVersion      string           `json:"schema_version"`
+	ToolVersion        string           `json:"tool_version"`
+	FingerprintVersion string           `json:"fingerprint_version"`
+	Findings           []Finding        `json:"findings"`
+	Graph              Graph            `json:"graph"`
+	Components         []Component      `json:"components"`
+	Modules            []ModuleCoverage `json:"modules"`
+	Suppressions       []Suppression    `json:"suppressions,omitempty"`
+	Coverage           []string         `json:"coverage"`
+	Limitations        []string         `json:"limitations"`
+	Files              int              `json:"files"`
+	Bytes              int64            `json:"bytes"`
+	Risk               int              `json:"risk_score"`
+	Complete           bool             `json:"complete"`
 }
 
 func Rank(s string) int {

@@ -110,7 +110,7 @@ Acceptance criteria:
 - **User problem:** Consumers cannot rely on syntax-only tests
 - **User segment:** Security/platform engineers
 - **Proposed solution:** Pin report/SARIF/CycloneDX schemas; fix metadata/version/coverage; document fingerprint compatibility
-- **Current implementation status:** Exports and schema_version exist, validation absent
+- **Current implementation status:** Locally validated scan-report batch: pinned schemas, tool/fingerprint versions, deduplicated inventory identities and coverage; diff contracts and resolved dependency relationships remain P13/P19
 - **Evidence:** internal/reporting/report.go: Write; internal/reporting/report_test.go: TestFormats; pkg/findings/findings.go
 - **Expected adoption impact:** High: interoperable reports
 - **Expected security impact:** High: accurate machine decisions
@@ -133,8 +133,8 @@ Acceptance criteria:
 - **User problem:** No binary release exists
 - **User segment:** Individual developers
 - **Proposed solution:** Exercise existing pinned GoReleaser config, package demo/docs and record native target status
-- **Current implementation status:** Configured, not executed here
-- **Evidence:** .goreleaser.yaml; .github/workflows/release.yml; RELEASE_STRATEGY.md
+- **Current implementation status:** Partially validated locally: six snapshot archives, checksums/links and macOS amd64 packaged smoke pass; hosted native matrix and manual installation trials pending
+- **Evidence:** .goreleaser.yaml; .github/workflows/package.yml; scripts/release_smoke.py; docs/INSTALLATION.md; docs/RELEASE_STRATEGY.md
 - **Expected adoption impact:** High: remove Go prerequisite
 - **Expected security impact:** Medium: reproducible install process
 - **Estimate confidence:** Medium: native ARM access unknown

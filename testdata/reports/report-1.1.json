@@ -1,0 +1,510 @@
+{
+  "schema_version": "1.1",
+  "findings": [
+    {
+      "id": "RS-065c4ee8a9cc609b",
+      "fingerprint": "dc934512b007c113e76c9e6e08b7fa6a",
+      "rule_id": "RS001",
+      "severity": "HIGH",
+      "confidence": "medium",
+      "category": "behavior",
+      "description": "Remote download piped into an interpreter",
+      "evidence": [
+        {
+          "file": "scripts/install.js",
+          "line": 6,
+          "column": 4,
+          "end_line": 6,
+          "end_column": 52,
+          "kind": "lexical-match",
+          "provenance": "repospect/RE2",
+          "description": "Remote download piped into an interpreter"
+        }
+      ],
+      "impact": "Remote content could execute with user privileges",
+      "remediation": "Download separately, verify integrity, and review before execution",
+      "source": "repospect/static"
+    },
+    {
+      "id": "RS-0674f4470d0e1f20",
+      "fingerprint": "8f3f0ada7616e1958f24190d11d0cc03",
+      "rule_id": "RS100",
+      "severity": "MEDIUM",
+      "confidence": "high",
+      "category": "install",
+      "description": "Automatic npm lifecycle hook: preinstall",
+      "evidence": [
+        {
+          "file": "package.json",
+          "line": 4,
+          "column": 1,
+          "end_line": 4,
+          "end_column": 1,
+          "kind": "static-observation",
+          "description": "Automatic npm lifecycle hook: preinstall"
+        }
+      ],
+      "impact": "Package manager operations may execute repository code",
+      "remediation": "Review the script; use --ignore-scripts until trusted",
+      "source": "repospect/static"
+    },
+    {
+      "id": "RS-0a29f7f976c8f495",
+      "fingerprint": "a5a4cfc6255576cd5a51f80bf28a311f",
+      "rule_id": "RS002",
+      "severity": "MEDIUM",
+      "confidence": "medium",
+      "category": "credential-access",
+      "description": "Sensitive credential location referenced",
+      "evidence": [
+        {
+          "file": "scripts/bootstrap.sh",
+          "line": 2,
+          "column": 14,
+          "end_line": 2,
+          "end_column": 20,
+          "kind": "lexical-match",
+          "provenance": "repospect/RE2",
+          "description": "Sensitive credential location referenced"
+        }
+      ],
+      "impact": "Code may access developer or cloud credentials",
+      "remediation": "Review the access and restrict credentials available to this process",
+      "source": "repospect/static"
+    },
+    {
+      "id": "RS-16716eaa769cc695",
+      "fingerprint": "9a15c81d76ca98fd3cc3a6fd1f9eeeb9",
+      "rule_id": "RS002",
+      "severity": "MEDIUM",
+      "confidence": "medium",
+      "category": "credential-access",
+      "description": "Sensitive credential location referenced",
+      "evidence": [
+        {
+          "file": "scripts/install.js",
+          "line": 4,
+          "column": 4,
+          "end_line": 4,
+          "end_column": 10,
+          "kind": "lexical-match",
+          "provenance": "repospect/RE2",
+          "description": "Sensitive credential location referenced"
+        }
+      ],
+      "impact": "Code may access developer or cloud credentials",
+      "remediation": "Review the access and restrict credentials available to this process",
+      "source": "repospect/static"
+    },
+    {
+      "id": "RS-821ad68206a3942a",
+      "fingerprint": "b4d59e94efbf48c36b3561680065ff1c",
+      "rule_id": "RS200",
+      "severity": "HIGH",
+      "confidence": "high",
+      "category": "behavior",
+      "description": "Lifecycle hook preinstall references files with credential and network indicators",
+      "evidence": [
+        {
+          "file": "package.json",
+          "line": 4,
+          "column": 1,
+          "end_line": 4,
+          "end_column": 1,
+          "kind": "static-observation",
+          "description": "Lifecycle hook preinstall references files with credential and network indicators"
+        }
+      ],
+      "impact": "Possible credential exposure along inferred file references; no dataflow or execution is proven",
+      "remediation": "Review the complete referenced chain before enabling installation scripts",
+      "source": "repospect/static"
+    },
+    {
+      "id": "RS-8dd8a4b0c5d0db16",
+      "fingerprint": "13bcf5ac499700e2ca6231bf26e1c2e0",
+      "rule_id": "RS006",
+      "severity": "INFO",
+      "confidence": "medium",
+      "category": "network",
+      "description": "Network destination reference",
+      "evidence": [
+        {
+          "file": "scripts/install.js",
+          "line": 5,
+          "column": 4,
+          "end_line": 5,
+          "end_column": 45,
+          "kind": "lexical-match",
+          "provenance": "repospect/RE2",
+          "description": "Network destination reference"
+        }
+      ],
+      "impact": "Referenced destinations may receive data or supply code",
+      "remediation": "Verify destination ownership and data handling",
+      "source": "repospect/static"
+    },
+    {
+      "id": "RS-b6ff3d18454f5e16",
+      "fingerprint": "c31d88246b2647e307f3688adabcac36",
+      "rule_id": "RS003",
+      "severity": "MEDIUM",
+      "confidence": "medium",
+      "category": "behavior",
+      "description": "Dynamic code evaluation",
+      "evidence": [
+        {
+          "file": "scripts/bootstrap.sh",
+          "line": 3,
+          "column": 14,
+          "end_line": 3,
+          "end_column": 19,
+          "kind": "lexical-match",
+          "provenance": "repospect/RE2",
+          "description": "Dynamic code evaluation"
+        }
+      ],
+      "impact": "Computed code may hide behavior from static review",
+      "remediation": "Replace dynamic evaluation with explicit operations",
+      "source": "repospect/static"
+    }
+  ],
+  "graph": {
+    "nodes": [
+      {
+        "id": "node-7ae45ad102eab3b6",
+        "kind": "file",
+        "label": "package.json"
+      },
+      {
+        "id": "node-ad8a239f2d9110a9",
+        "kind": "file",
+        "label": "scripts/bootstrap.sh"
+      },
+      {
+        "id": "node-cd32fe9aae3dd316",
+        "kind": "file",
+        "label": "scripts/install.js"
+      },
+      {
+        "id": "node-11507b9cc369e22d",
+        "kind": "script",
+        "label": "package.json: preinstall"
+      },
+      {
+        "id": "node-72277768e30c4a0e",
+        "kind": "entrypoint",
+        "label": "npm lifecycle: preinstall"
+      },
+      {
+        "id": "node-7606be560856925d",
+        "kind": "command",
+        "label": "Parsed shell command"
+      },
+      {
+        "id": "node-293298c4be5c5083",
+        "kind": "indicator",
+        "label": "Sensitive credential location referenced"
+      },
+      {
+        "id": "node-58440559c33908dd",
+        "kind": "indicator",
+        "label": "Dynamic code evaluation"
+      },
+      {
+        "id": "node-a0c5f68e39f64235",
+        "kind": "indicator",
+        "label": "Sensitive credential location referenced"
+      },
+      {
+        "id": "node-fa3222d90640170c",
+        "kind": "indicator",
+        "label": "Network destination reference"
+      },
+      {
+        "id": "node-29d4b94aba4d825c",
+        "kind": "indicator",
+        "label": "Remote download piped into an interpreter"
+      },
+      {
+        "id": "node-bc7e8020e5d449e5",
+        "kind": "indicator",
+        "label": "Automatic npm lifecycle hook: preinstall"
+      },
+      {
+        "id": "node-06771b892643813c",
+        "kind": "indicator",
+        "label": "Lifecycle hook preinstall references files with credential and network indicators"
+      }
+    ],
+    "edges": [
+      {
+        "from": "node-7ae45ad102eab3b6",
+        "to": "node-11507b9cc369e22d",
+        "kind": "defines",
+        "relationship": "confirmed",
+        "evidence": {
+          "file": "package.json",
+          "line": 4,
+          "column": 1,
+          "end_line": 4,
+          "end_column": 1,
+          "kind": "static-relationship",
+          "description": "Manifest script definition"
+        }
+      },
+      {
+        "from": "node-11507b9cc369e22d",
+        "to": "node-cd32fe9aae3dd316",
+        "kind": "references",
+        "relationship": "inferred",
+        "evidence": {
+          "file": "package.json",
+          "line": 4,
+          "column": 1,
+          "end_line": 4,
+          "end_column": 1,
+          "kind": "static-relationship",
+          "description": "Manifest script definition"
+        }
+      },
+      {
+        "from": "node-72277768e30c4a0e",
+        "to": "node-11507b9cc369e22d",
+        "kind": "invokes",
+        "relationship": "inferred",
+        "evidence": {
+          "file": "package.json",
+          "line": 4,
+          "column": 1,
+          "end_line": 4,
+          "end_column": 1,
+          "kind": "manifest",
+          "description": "npm lifecycle entry point when scripts are enabled; operation-dependent"
+        }
+      },
+      {
+        "from": "node-11507b9cc369e22d",
+        "to": "node-7606be560856925d",
+        "kind": "invokes",
+        "relationship": "confirmed",
+        "evidence": {
+          "file": "package.json",
+          "line": 4,
+          "column": 1,
+          "end_line": 4,
+          "end_column": 1,
+          "kind": "shell-syntax",
+          "description": "Statically parsed command; execution not established"
+        }
+      },
+      {
+        "from": "node-7606be560856925d",
+        "to": "node-cd32fe9aae3dd316",
+        "kind": "executes",
+        "relationship": "confirmed",
+        "evidence": {
+          "file": "package.json",
+          "line": 4,
+          "column": 1,
+          "end_line": 4,
+          "end_column": 1,
+          "kind": "shell-syntax",
+          "description": "Statically parsed command; execution not established"
+        }
+      },
+      {
+        "from": "node-cd32fe9aae3dd316",
+        "to": "node-ad8a239f2d9110a9",
+        "kind": "references",
+        "relationship": "inferred",
+        "evidence": {
+          "file": "scripts/install.js",
+          "line": 3,
+          "column": 1,
+          "end_line": 3,
+          "end_column": 1,
+          "kind": "static-relationship",
+          "description": "Literal local path reference; invocation not proven"
+        }
+      },
+      {
+        "from": "node-ad8a239f2d9110a9",
+        "to": "node-293298c4be5c5083",
+        "kind": "contains",
+        "relationship": "confirmed",
+        "evidence": {
+          "file": "scripts/bootstrap.sh",
+          "line": 2,
+          "column": 14,
+          "end_line": 2,
+          "end_column": 20,
+          "kind": "lexical-match",
+          "provenance": "repospect/RE2",
+          "description": "Sensitive credential location referenced"
+        }
+      },
+      {
+        "from": "node-ad8a239f2d9110a9",
+        "to": "node-58440559c33908dd",
+        "kind": "contains",
+        "relationship": "confirmed",
+        "evidence": {
+          "file": "scripts/bootstrap.sh",
+          "line": 3,
+          "column": 14,
+          "end_line": 3,
+          "end_column": 19,
+          "kind": "lexical-match",
+          "provenance": "repospect/RE2",
+          "description": "Dynamic code evaluation"
+        }
+      },
+      {
+        "from": "node-cd32fe9aae3dd316",
+        "to": "node-a0c5f68e39f64235",
+        "kind": "contains",
+        "relationship": "confirmed",
+        "evidence": {
+          "file": "scripts/install.js",
+          "line": 4,
+          "column": 4,
+          "end_line": 4,
+          "end_column": 10,
+          "kind": "lexical-match",
+          "provenance": "repospect/RE2",
+          "description": "Sensitive credential location referenced"
+        }
+      },
+      {
+        "from": "node-cd32fe9aae3dd316",
+        "to": "node-fa3222d90640170c",
+        "kind": "contains",
+        "relationship": "confirmed",
+        "evidence": {
+          "file": "scripts/install.js",
+          "line": 5,
+          "column": 4,
+          "end_line": 5,
+          "end_column": 45,
+          "kind": "lexical-match",
+          "provenance": "repospect/RE2",
+          "description": "Network destination reference"
+        }
+      },
+      {
+        "from": "node-cd32fe9aae3dd316",
+        "to": "node-29d4b94aba4d825c",
+        "kind": "contains",
+        "relationship": "confirmed",
+        "evidence": {
+          "file": "scripts/install.js",
+          "line": 6,
+          "column": 4,
+          "end_line": 6,
+          "end_column": 52,
+          "kind": "lexical-match",
+          "provenance": "repospect/RE2",
+          "description": "Remote download piped into an interpreter"
+        }
+      },
+      {
+        "from": "node-7ae45ad102eab3b6",
+        "to": "node-bc7e8020e5d449e5",
+        "kind": "contains",
+        "relationship": "confirmed",
+        "evidence": {
+          "file": "package.json",
+          "line": 4,
+          "column": 1,
+          "end_line": 4,
+          "end_column": 1,
+          "kind": "static-relationship",
+          "description": "Automatic npm lifecycle hook: preinstall"
+        }
+      },
+      {
+        "from": "node-7ae45ad102eab3b6",
+        "to": "node-06771b892643813c",
+        "kind": "contains",
+        "relationship": "confirmed",
+        "evidence": {
+          "file": "package.json",
+          "line": 4,
+          "column": 1,
+          "end_line": 4,
+          "end_column": 1,
+          "kind": "static-relationship",
+          "description": "Lifecycle hook preinstall references files with credential and network indicators"
+        }
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "example-package",
+      "version": "1.0.0",
+      "ecosystem": "npm"
+    }
+  ],
+  "modules": [
+    {
+      "module": "dependencies",
+      "status": "completed",
+      "required": true,
+      "inputs": 1,
+      "analyzed": 1,
+      "issue_count": 0,
+      "issues": []
+    },
+    {
+      "module": "discovery",
+      "status": "completed",
+      "required": true,
+      "inputs": 4,
+      "analyzed": 3,
+      "issue_count": 0,
+      "issues": []
+    },
+    {
+      "module": "osv",
+      "status": "skipped",
+      "required": false,
+      "inputs": 0,
+      "analyzed": 0,
+      "issue_count": 0,
+      "issues": []
+    },
+    {
+      "module": "rules",
+      "status": "completed",
+      "required": true,
+      "inputs": 3,
+      "analyzed": 3,
+      "issue_count": 0,
+      "issues": []
+    },
+    {
+      "module": "trace",
+      "status": "completed",
+      "required": true,
+      "inputs": 3,
+      "analyzed": 3,
+      "issue_count": 0,
+      "issues": []
+    }
+  ],
+  "coverage": [
+    "bounded local text inspection",
+    "npm script references",
+    "heuristic behavior rules"
+  ],
+  "limitations": [
+    "Static indicators do not prove execution or compromise",
+    "No AST, general dataflow or binary analysis; transitive inventory limited to npm locks",
+    "No vulnerability database queried; absence of findings is not a clean bill of health"
+  ],
+  "files": 3,
+  "bytes": 515,
+  "risk_score": 60,
+  "complete": true
+}

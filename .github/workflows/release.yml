@@ -5,7 +5,10 @@ on:
 permissions:
   contents: read
 jobs:
+  validate-packages:
+    uses: ./.github/workflows/package.yml
   release:
+    needs: validate-packages
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -20,6 +23,7 @@ jobs:
           cache: false
       - run: go test ./...
       - run: go install github.com/goreleaser/goreleaser/v2@v2.8.2
+      - run: goreleaser check
       - run: goreleaser release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

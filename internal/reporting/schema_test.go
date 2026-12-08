@@ -1,0 +1,226 @@
+package reporting
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/IAbuElRuzz/RepoSpect/internal/scanner"
+	f "github.com/IAbuElRuzz/RepoSpect/pkg/findings"
+	"github.com/santhosh-tekuri/jsonschema/v5"
+)
+
+func pinnedSchema(t *testing.T, name string) *jsonschema.Schema {
+	t.Helper()
+	c := jsonschema.NewCompiler()
+	c.LoadURL = func(url string) (io.ReadCloser, error) {
+		return nil, fmt.Errorf("unregistered schema reference (network disabled): %s", url)
+	}
+	files := map[string]string{
+		"https://repospect.invalid/schemas/report-1.1.schema.json":                                   "report-1.1.schema.json",
+		"https://repospect.invalid/schemas/report-1.2.schema.json":                                   "report-1.2.schema.json",
+		"https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json": "vendor/sarif-2.1.0.json",
+		"http://cyclonedx.org/schema/bom-1.5.schema.json":                                            "vendor/bom-1.5.schema.json",
+		"http://cyclonedx.org/schema/spdx.schema.json":                                               "vendor/spdx.schema.json",
+		"http://cyclonedx.org/schema/jsf-0.82.schema.json":                                           "vendor/jsf-0.82.schema.json",
+	}
+	selected := ""
+	for url, file := range files {
+		data, err := os.ReadFile(filepath.Join("../../schemas", file))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := c.AddResource(url, bytes.NewReader(data)); err != nil {
+			t.Fatal(err)
+		}
+		if file == name {
+			selected = url
+		}
+	}
+	if selected == "" {
+		t.Fatal("schema not pinned")
+	}
+	schema, err := c.Compile(selected)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return schema
+}
+
+func TestPinnedSchemaDigests(t *testing.T) {
+	data, err := os.ReadFile("../../schemas/vendor/SHA256SUMS.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var expected map[string]string
+	if err := json.Unmarshal(data, &expected); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range expected {
+		raw, err := os.ReadFile(filepath.Join("../../schemas/vendor", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sum := sha256.Sum256(raw)
+		if hex.EncodeToString(sum[:]) != want {
+			t.Fatalf("schema or license drift: %s", name)
+		}
+	}
+}
+
+func TestReportSchemaContracts(t *testing.T) {
+	schemas := map[string]*jsonschema.Schema{"json": pinnedSchema(t, "report-1.2.schema.json"), "sarif": pinnedSchema(t, "vendor/sarif-2.1.0.json"), "sbom": pinnedSchema(t, "vendor/bom-1.5.schema.json")}
+	secret := "ghp_" + strings.Repeat("a", 36)
+	cases := map[string]map[string]string{
+		"empty":               {},
+		"failed":              {"main.go": "package main"},
+		"benign":              {"main.go": "package main"},
+		"partial":             {"package.json": "{invalid", "uv.lock": "unsupported"},
+		"hostile":             {"odd #%" + secret + ".py": "eval(payload)", "package.json": `{"dependencies":{"same":"^1.0.0"}}`, "requirements.txt": "same==1.0.0\n"},
+		"duplicate inventory": {"package.json": `{"dependencies":{"same":"1.0.0"}}`, "package-lock.json": `{"lockfileVersion":3,"packages":{"node_modules/same":{"version":"1.0.0"}}}`},
+	}
+	for name, files := range cases {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			for file, body := range files {
+				if err := os.WriteFile(filepath.Join(root, file), []byte(body), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			r, err := (scanner.Engine{Options: scanner.Defaults()}).Scan(context.Background(), root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if name == "failed" {
+				r.Issue("osv", "failed", "lookup_failed", "", "Offline test failure")
+			}
+			for format, schema := range schemas {
+				t.Run(format, func(t *testing.T) {
+					var out, again bytes.Buffer
+					if err := Write(&out, r, format); err != nil {
+						t.Fatal(err)
+					}
+					if err := Write(&again, r, format); err != nil {
+						t.Fatal(err)
+					}
+					if !bytes.Equal(out.Bytes(), again.Bytes()) {
+						t.Fatal("nondeterministic output")
+					}
+					if strings.Contains(out.String(), secret) {
+						t.Fatal("secret metadata disclosed")
+					}
+					var value any
+					if err := json.Unmarshal(out.Bytes(), &value); err != nil {
+						t.Fatal(err)
+					}
+					if err := schema.Validate(value); err != nil {
+						t.Fatalf("schema mismatch: %v", err)
+					}
+				})
+			}
+		})
+	}
+}
+
+func TestSchemaRejectsInvalidContracts(t *testing.T) {
+	for _, tc := range []struct{ name, body string }{
+		{"report-1.2.schema.json", `{"schema_version":"9"}`},
+		{"vendor/sarif-2.1.0.json", `{"version":"2.1.0","runs":[{"results":[]}]}`},
+		{"vendor/bom-1.5.schema.json", `{"bomFormat":"CycloneDX","specVersion":"1.5","components":[{"type":"library"}]}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var value any
+			json.Unmarshal([]byte(tc.body), &value)
+			if pinnedSchema(t, tc.name).Validate(value) == nil {
+				t.Fatal("invalid contract accepted")
+			}
+		})
+	}
+}
+
+func TestLegacyReportSchema(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/reports/report-1.1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var value any
+	if err := json.Unmarshal(data, &value); err != nil {
+		t.Fatal(err)
+	}
+	if err := pinnedSchema(t, "report-1.1.schema.json").Validate(value); err != nil {
+		t.Fatal(err)
+	}
+	if pinnedSchema(t, "report-1.2.schema.json").Validate(value) == nil {
+		t.Fatal("versioned contracts conflated")
+	}
+	var legacy f.Report
+	if err := json.Unmarshal(data, &legacy); err != nil {
+		t.Fatal(err)
+	}
+	if legacy.FingerprintVersion != "" {
+		t.Fatal("missing legacy algorithm marker must be explicitly handled")
+	}
+}
+
+func TestFingerprintCompatibilityWithLegacyFixture(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/reports/report-1.1.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var legacy f.Report
+	if err := json.Unmarshal(data, &legacy); err != nil {
+		t.Fatal(err)
+	}
+	current, err := (scanner.Engine{Options: scanner.Defaults()}).Scan(context.Background(), "../../testdata/suspicious")
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := map[string]string{}
+	for _, v := range legacy.Findings {
+		old[v.ID] = v.Fingerprint
+	}
+	if len(current.Findings) != len(old) {
+		t.Fatal("fixture finding set changed; review compatibility")
+	}
+	for _, v := range current.Findings {
+		if old[v.ID] != v.Fingerprint {
+			t.Fatal("fingerprint or occurrence identity drift requires explicit version decision")
+		}
+	}
+}
+
+func TestJSONContractRejectsInvalidFields(t *testing.T) {
+	r, err := (scanner.Engine{Options: scanner.Defaults()}).Scan(context.Background(), "../../testdata/suspicious")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := Write(&out, r, "json"); err != nil {
+		t.Fatal(err)
+	}
+	schema := pinnedSchema(t, "report-1.2.schema.json")
+	for _, mutate := range []func(map[string]any){
+		func(d map[string]any) { d["fingerprint_version"] = "2" },
+		func(d map[string]any) { d["tool_version"] = "" },
+		func(d map[string]any) { d["modules"].([]any)[0].(map[string]any)["status"] = "safe" },
+		func(d map[string]any) { d["findings"].([]any)[0].(map[string]any)["evidence"] = []any{} },
+		func(d map[string]any) { d["extra_field"] = true },
+	} {
+		var d map[string]any
+		if err := json.Unmarshal(out.Bytes(), &d); err != nil {
+			t.Fatal(err)
+		}
+		mutate(d)
+		if schema.Validate(d) == nil {
+			t.Fatal("malformed field accepted")
+		}
+	}
+}

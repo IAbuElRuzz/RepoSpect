@@ -1,5 +1,24 @@
 # Implementation status
 
+## 2026-12-08 — RS-P05 local packaging validation
+
+Preserved the existing GoReleaser v2.8.2 configuration and exercised it before extending the archive file list. The original archive included nested documentation assets but omitted the demo and several linked/supporting files. All six updated archives now contain the demo, docs/assets, schemas/licenses, legacy fixture, changelog, contribution guide and validation helper. Pinned configuration validation and snapshot cross-builds passed; all archive checksums, required contents and relative Markdown/HTML links passed.
+
+Native macOS amd64 packaged smoke passed from a temporary path containing spaces and Unicode: version, offline demo (three files/seven findings), JSON/SARIF/SBOM tool metadata, severity exit 1, missing-path exit 2, malformed-input exit 3 and existing explicit suppression configuration. Temporary installation cleanup is automatic. Four Python regressions passed for checksum tampering, unsafe paths/archive traversal and broken links. These maintainer checks execute only RepoSpect, never fixture hooks/scripts. Python/GoReleaser are not CLI runtime dependencies.
+
+A read-only reusable package workflow now runs snapshots on three hosted OS families and is required before the existing draft-release job. Hosted runs for this batch are pending; other native targets remain experimental. No public release, artifact authenticity, full install/upgrade/uninstall support, quarantine/SmartScreen behavior, cancellation or 60-second onboarding result is claimed. Snapshots include uncommitted inputs; their commit-derived version is not provenance. P05 remains partial and P06 signing/provenance/SBOM remains open. See [installation and platform evidence](INSTALLATION.md) and [release gates](RELEASE_STRATEGY.md).
+
+## Scan-report contract batch — RS-P04
+
+Implemented versioned JSON schemas 1.1/1.2 and pinned OASIS SARIF 2.1.0 / CycloneDX 1.5 schema tests. Upstream schemas/licenses and SHA-256 digests are retained under `schemas/`; the test compiler rejects unregistered schema references, so validation cannot fetch URLs. The Apache-2.0 JSON Schema validator is pinned in go.mod/go.sum and imported only by tests. Runtime CLI builds still use only the standard library and RepoSpect packages.
+
+Scan JSON 1.2 adds tool_version and fingerprint_version. CLI, JSON, SARIF and SBOM use the same release-injected version. The legacy 1.1 fixture remains validated and its finding fingerprints/occurrence IDs match current output. SARIF severity levels now distinguish notes; coverage/suppression records remain explicit. SBOM components are deduplicated and have deterministic opaque identities, ecosystem/version-expression properties and actual coverage metadata. Installed-version and dependency-relationship claims are deliberately omitted because inventory provenance cannot establish them yet.
+
+All six renderers propagate write failures/short writes and reject missing/invalid finding ranges instead of panicking. Validation passed: unit/integration and race tests across eight packages, vet, pinned positive/negative schema cases, legacy fingerprint compatibility, deterministic repeated serialization, failed/partial coverage and hostile-metadata fixtures. A native release-ldflag build was also tested with an empty module cache and network provisioning disabled; schema validation adds no runtime dependency.
+
+Compatibility and remaining work: strict JSON consumers must accept schema 1.2; SBOM consumers must read repospect:version-expression instead of the former component version field. Fingerprint algorithm stays version 1. Diff JSON is still unversioned (P13); resolved dependency relationships remain P19; packaging/signing/native distribution checks remain P05/P06. Full details and migration guidance: [REPORT_CONTRACTS.md](REPORT_CONTRACTS.md). This is local validation, not a released milestone or proof of detection accuracy.
+
+
 ## First implementation batch — local validation
 
 The user authorized continuation after roadmap review. This batch addresses RS-P01–P03 without changing the branch or publishing anything.

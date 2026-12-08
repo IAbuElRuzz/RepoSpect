@@ -7,6 +7,7 @@ import (
 	f "github.com/IAbuElRuzz/RepoSpect/pkg/findings"
 	"io"
 	"net/url"
+	"sort"
 	"strings"
 )
 
@@ -14,7 +15,48 @@ type Reporter interface {
 	Write(io.Writer, f.Report) error
 }
 
-func Write(w io.Writer, r f.Report, format string) error {
+// checkedWriter retains the first output failure, including a short write.
+// Every renderer must surface failures instead of reporting a successful scan.
+type checkedWriter struct {
+	target io.Writer
+	err    error
+}
+
+func (w *checkedWriter) Write(p []byte) (int, error) {
+	if w.err != nil {
+		return 0, w.err
+	}
+	n, err := w.target.Write(p)
+	if err == nil && n != len(p) {
+		err = io.ErrShortWrite
+	}
+	w.err = err
+	return n, err
+}
+
+func Write(w io.Writer, r f.Report, format string) (err error) {
+	output := &checkedWriter{target: w}
+	w = output
+	defer func() {
+		if err == nil {
+			err = output.err
+		}
+	}()
+	for _, finding := range r.Findings {
+		if len(finding.Evidence) == 0 {
+			return fmt.Errorf("finding lacks source evidence")
+		}
+		for _, e := range finding.Evidence {
+			if e.Line < 1 || e.Column < 1 || e.EndLine < e.Line || (e.EndLine == e.Line && e.EndColumn < e.Column) {
+				return fmt.Errorf("finding has invalid source range")
+			}
+		}
+	}
+
+	componentRefs := make([]string, len(r.Components))
+	for i, c := range r.Components {
+		componentRefs[i] = "component-" + f.Hash(c.Ecosystem, c.Name, c.Version)
+	}
 	r = r.Redacted()
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
@@ -25,19 +67,68 @@ func Write(w io.Writer, r f.Report, format string) error {
 		results := []any{}
 		for _, v := range r.Findings {
 			level := "warning"
+			if f.Rank(v.Severity) <= 1 {
+				level = "note"
+			}
 			if f.Rank(v.Severity) >= 3 {
 				level = "error"
 			}
 			ev := v.Evidence[0]
-			results = append(results, map[string]any{"ruleId": v.RuleID, "level": level, "message": map[string]string{"text": v.Description}, "partialFingerprints": map[string]string{"repospect/v1": v.Fingerprint}, "locations": []any{map[string]any{"physicalLocation": map[string]any{"artifactLocation": map[string]string{"uri": (&url.URL{Path: ev.File}).EscapedPath()}, "region": map[string]int{"startLine": ev.Line}}}}})
+			results = append(results, map[string]any{"ruleId": v.RuleID, "level": level, "message": map[string]string{"text": v.Description}, "partialFingerprints": map[string]string{"repospect/v" + r.FingerprintVersion: v.Fingerprint}, "locations": []any{map[string]any{"physicalLocation": map[string]any{"artifactLocation": map[string]string{"uri": (&url.URL{Path: ev.File}).EscapedPath()}, "region": map[string]int{"startLine": ev.Line}}}}})
 		}
-		return enc.Encode(map[string]any{"version": "2.1.0", "$schema": "https://json.schemastore.org/sarif-2.1.0.json", "runs": []any{map[string]any{"tool": map[string]any{"driver": map[string]string{"name": "RepoSpect", "version": "0.1.0"}}, "results": results, "invocations": []any{map[string]any{"executionSuccessful": r.Complete}}, "properties": map[string]any{"limitations": r.Limitations, "modules": r.Modules}}}})
+		return enc.Encode(map[string]any{"version": "2.1.0", "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json", "runs": []any{map[string]any{"tool": map[string]any{"driver": map[string]string{"name": "RepoSpect", "version": r.ToolVersion}}, "results": results, "invocations": []any{map[string]any{"executionSuccessful": r.Complete}}, "properties": map[string]any{"limitations": r.Limitations, "modules": r.Modules, "schema_version": r.SchemaVersion, "fingerprint_version": r.FingerprintVersion, "suppressions": r.Suppressions}}}})
 	case "sbom":
-		components := []any{}
-		for _, c := range r.Components {
-			components = append(components, map[string]string{"type": "library", "name": c.Name, "version": c.Version})
+		// Inventory identities are separate from resolved dependency relationships.
+		// Do not infer a resolved version or graph edge from a manifest declaration.
+		type entry struct {
+			ref       string
+			component f.Component
 		}
-		return enc.Encode(map[string]any{"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1, "components": components, "metadata": map[string]any{"properties": []any{map[string]string{"name": "repospect:coverage", "value": "Declared npm and Go dependencies only; ranges are not resolved versions"}}}})
+		entries := []entry{}
+		seen := map[string]bool{}
+		for i, c := range r.Components {
+			ref := componentRefs[i]
+			if seen[ref] {
+				continue
+			}
+			seen[ref] = true
+			entries = append(entries, entry{ref, c})
+		}
+		sort.Slice(entries, func(i, j int) bool { return entries[i].ref < entries[j].ref })
+		components := []any{}
+		for _, item := range entries {
+			c := item.component
+			components = append(components, map[string]any{
+				"type": "library", "bom-ref": item.ref, "name": c.Name,
+				"properties": []any{
+					map[string]string{"name": "repospect:ecosystem", "value": c.Ecosystem},
+					map[string]string{"name": "repospect:version-expression", "value": c.Version},
+					map[string]string{"name": "repospect:resolution", "value": "not-established"},
+				},
+			})
+		}
+		modules, err := json.Marshal(r.Modules)
+		if err != nil {
+			return err
+		}
+		limits, err := json.Marshal(r.Limitations)
+		if err != nil {
+			return err
+		}
+		return enc.Encode(map[string]any{
+			"$schema":   "http://cyclonedx.org/schema/bom-1.5.schema.json",
+			"bomFormat": "CycloneDX", "specVersion": "1.5", "version": 1, "components": components,
+			"metadata": map[string]any{
+				"tools": []any{map[string]string{"vendor": "RepoSpect", "name": "repospect", "version": r.ToolVersion}},
+				"properties": []any{
+					map[string]string{"name": "repospect:coverage", "value": "npm manifests and lockfiles v2/v3, pinned Python requirements and Go require declarations; installed versions and dependency relationships are not established"},
+					map[string]string{"name": "repospect:complete", "value": fmt.Sprint(r.Complete)},
+					map[string]string{"name": "repospect:modules", "value": string(modules)},
+					map[string]string{"name": "repospect:limitations", "value": string(limits)},
+					map[string]string{"name": "repospect:schema-version", "value": r.SchemaVersion},
+				},
+			},
+		})
 	case "mermaid", "dot":
 		ids := map[string]string{}
 		for i, n := range r.Graph.Nodes {

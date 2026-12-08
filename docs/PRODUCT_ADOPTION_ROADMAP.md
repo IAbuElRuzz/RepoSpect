@@ -54,3 +54,10 @@ These use qualitative impact versus effort. Reach, conversion and demand are unk
 2026-12-08: prioritized privacy/coverage over expanding scanners because inert checks reproduced metadata disclosure and inconsistent status. Recognized M1 and simple M2 implementation in the initial commit. Recognized successful hosted CI at b592501. Deferred OCI calendar commitment because no pilot demand was available. Revisit with new issues, corpus results and voluntary usage reports; record evidence, previous priority, new priority and decision owner.
 
 Execution update: following user authorization to continue, RS-P01–P03 received a locally validated first implementation slice. See IMPLEMENTATION_STATUS.md for tests and limitations. Release gates and the baseline maturity scores are not automatically satisfied by these fixes.
+
+Execution update — RS-P04: scan JSON/SARIF/CycloneDX contract tests, consistent tool versions and inventory metadata are locally validated. No release gate is waived; P05/P06 packaging and artifact authentication are next. See REPORT_CONTRACTS.md for compatibility changes and deferred diff/resolution work.
+
+
+Execution update — RS-P05: six-platform snapshot packaging, required files, links and checksums pass locally; packaged macOS amd64 smoke and configuration checks pass. The reusable three-OS package workflow is configured but unexecuted on hosted runners. P05 remains partial; see INSTALLATION.md for the explicit native evidence matrix.
+
+Next execution order: obtain hosted package evidence after a reviewed push, close any native failures, then implement P06 origin verification with positive/negative identity checks, release SBOM and clean-build comparison. P07 disclosure ownership and P09 first-result explanations can proceed independently. Schedule P08 voluntary first-use observations only when an authenticated release candidate and the guide are ready. Neither the preview date nor the 60-second activation objective is established by local packaging success.

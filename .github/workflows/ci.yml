@@ -3,6 +3,8 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  package:
+    uses: ./.github/workflows/package.yml
   test:
     strategy:
       fail-fast: false

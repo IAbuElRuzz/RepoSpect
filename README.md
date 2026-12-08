@@ -43,7 +43,7 @@ go build -trimpath -o bin/repospect ./cmd/repospect
 ./bin/repospect trace testdata/suspicious
 ```
 
-On Windows, build `bin/repospect.exe`. Add `bin` to your `PATH` to invoke `repospect` directly. Tagged binary releases are planned; source builds are the current installation path.
+On Windows, build `bin/repospect.exe`. Add `bin` to your `PATH` to invoke `repospect` directly. Tagged binary releases are planned; source builds are the current installation path. See the [installation guide](docs/INSTALLATION.md) for trusted snapshot archive instructions, platform validation status, upgrades and removal.
 
 ## Follow the execution path
 
@@ -76,7 +76,7 @@ The graph distinguishes **confirmed definitions** from **inferred references**, 
 | Secrets | Selected token/private-key patterns and credential-location references | Values are redacted; detection is not comprehensive |
 | Infrastructure, CI and agents | Initial rules for containers, GitHub Actions and agent/MCP configuration | Lexical checks, not complete semantic policy analysis |
 | Revision comparison | Introduced, resolved and unchanged findings between committed snapshots | Git required; no working-tree or semantic graph comparison |
-| Reports | Text, JSON, SARIF, CycloneDX inventory, Mermaid and DOT | Full schema conformance testing remains planned |
+| Reports | Text, JSON, SARIF, CycloneDX inventory, Mermaid and DOT | Pinned scan JSON/SARIF/CycloneDX schema tests; resolved dependency relationships remain unsupported |
 
 **Not implemented:** OCI image scanning, persistent explain-by-ID, provenance verification, general credential dataflow, optional AI explanations and broader language/package support. Unsupported commands fail explicitly. See the [implementation status](docs/IMPLEMENTATION_STATUS.md) and [feature roadmap](docs/ROADMAP.md).
 
@@ -164,8 +164,8 @@ go vet ./...
 
 ## Documentation
 
-[Architecture](docs/ARCHITECTURE.md) · [Coverage limits](docs/LIMITATIONS.md) · [Roadmap](docs/ROADMAP.md) · [Validation history](docs/IMPLEMENTATION_STATUS.md) · [Publishing guide](docs/PUBLISHING.md)
+[Report contracts](docs/REPORT_CONTRACTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Coverage limits](docs/LIMITATIONS.md) · [Roadmap](docs/ROADMAP.md) · [Validation history](docs/IMPLEMENTATION_STATUS.md) · [Publishing guide](docs/PUBLISHING.md)
 
 ## License
 
-[Apache License 2.0](LICENSE). Source and project-owned documentation and assets are distributed under that license. Artwork provenance is documented in [docs/assets/README.md](docs/assets/README.md).
+[Apache License 2.0](LICENSE). Source and project-owned documentation and assets are distributed under that license. Artwork provenance is documented in [docs/assets/README.md](docs/assets/README.md). Vendored test schemas retain their upstream terms; see [schema provenance and licenses](schemas/README.md).

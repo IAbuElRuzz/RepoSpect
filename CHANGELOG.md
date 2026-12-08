@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Release packaging
+
+- Include the inert demo, report schemas/licenses, linked guides and validation helpers in six-platform archives; retain the existing GoReleaser version and draft-release behavior.
+- Add read-only three-OS snapshot validation to CI and before draft release creation; check archive digests/links plus native packaged version, demo, configuration and exit behavior.
+- Document installation, upgrades/removal and experimental native targets. Local six-target packaging and macOS amd64 smoke pass; hosted runtime, signing/provenance and first-user timing remain unverified.
+
+### Scan report contracts
+
+- Add scan JSON schema 1.2 with explicit tool/fingerprint versions and retain a tested 1.1 fixture; verify SARIF 2.1.0 and CycloneDX 1.5 against pinned local upstream schemas.
+- Align JSON/SARIF/SBOM tool versions with the CLI release version; keep fingerprint algorithm 1 unchanged.
+- Deduplicate SBOM components, add opaque identity and actual coverage metadata, and move unresolved version expressions to `repospect:version-expression` rather than claiming installed component versions.
+- Propagate output failures in every format and reject invalid finding evidence. The schema validator is test-only; the CLI adds no runtime dependency.
+
+Strict JSON and SBOM consumers should follow docs/REPORT_CONTRACTS.md migration guidance. Diff JSON remains unversioned.
+
 ### Correctness and privacy fixes
 
 - Redact supported credential patterns from report metadata and CLI errors across all report formats and revision output; preserve original analysis and graph identity. Withhold matching metadata from opt-in OSV requests and use opaque OSV finding IDs.
@@ -12,4 +27,4 @@ Some scans now correctly return incomplete coverage (exit 3). OSV finding ID rep
 
 Initial implementation: bounded local scanning, deterministic behavioral rules, evidence-backed static reference graphs, dependency inventory, opt-in OSV lookup, anonymous GitHub snapshot acquisition, committed-revision comparison and report exports.
 
-Public project preparation adds README artwork, contribution templates and release guidance. No versioned release has been published or validated yet. The full production feature scope remains under development; see docs/ROADMAP.md.
+Public project preparation adds README artwork, contribution templates and release guidance. No versioned release has been published; local snapshot validation is recorded above. The full production feature scope remains under development; see docs/ROADMAP.md.

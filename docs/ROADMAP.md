@@ -1,6 +1,10 @@
 # Missing-feature implementation roadmap
 
-This plan is based on inspection of the current source, not an assumption that a CLI command means its full module exists. Work listed below is planned unless explicitly described as current behavior. No feature implementation or new test execution is part of this planning update.
+This plan is based on inspection of the current source, not an assumption that a CLI command means its full module exists. Work listed below is planned unless explicitly described as current behavior. The 2026-12-08 assessment ran project-owned tests and inert scan probes; no feature implementation is part of this planning update. See [the verified assessment](REPOSITORY_ASSESSMENT.md), [product release mapping](PRODUCT_ADOPTION_ROADMAP.md) and [prioritized backlog](PRIORITIZED_BACKLOG.md). This file remains the authoritative technical roadmap; calendar targets are conditional.
+
+## Execution update
+
+The first RS-P01–P03 slice has been implemented and locally validated: output metadata redaction, the reproduced coverage contradictions, and conservative unsupported-shell handling. See [validation and remaining limitations](IMPLEMENTATION_STATUS.md). M1/M2 are still partial; schema conformance, deeper semantics and release validation remain required.
 
 ## Priorities and delivery order
 
@@ -20,28 +24,28 @@ Start with M1, then M2. M3 can follow without waiting for all language analysis.
 
 ## M1 — Correctness and coverage foundation
 
-Current: coverage is mostly free-form text plus a single complete flag; finding IDs generally depend on line numbers; scanner/report interfaces exist but most detection is concentrated in one engine.
+Current: schema 1.1 includes per-module coverage, reason codes, evidence ranges/provenance, semantic fingerprints and separate occurrence IDs. Config validation and a trusted external-tool runner also exist. These foundations are partial: some legacy failure paths bypass module records, report schemas lack conformance tests, and metadata redaction is incomplete. Scanner/report interfaces exist but much detection remains concentrated in one engine.
 
 Missing work:
 
-- Add per-module states: completed, partial, skipped, unsupported and failed, with reason codes, input counts and tool versions. Keep operational failure distinct from an empty finding set.
+- Complete and validate existing per-module states: completed, partial, skipped, unsupported and failed, including reason codes, input counts and tool versions. Keep operational failure distinct from an empty finding set.
 - Audit unsupported and malformed inputs, requirement scanner errors, unresolved versions and skipped correlation so each reduces the appropriate coverage explicitly.
-- Extend evidence with source ranges, evidence type and provenance. Add justified CWE/ATT&CK mappings and finding-level limitations.
-- Introduce semantic fingerprints stable across unrelated line insertions, while keeping separate occurrence IDs.
+- Validate existing evidence ranges, types and provenance; improve approximate manifest locations. Add justified CWE/ATT&CK mappings and finding-level limitations.
+- Validate existing semantic fingerprints across unrelated line insertions and document identity/version compatibility, renames and multiple occurrences; preserve separate occurrence IDs.
 - Define small detector, graph, scorer and policy contracts. Keep changes focused on concrete module needs.
-- Define trusted external-tool adapters: explicit selection, controlled arguments/environment, deadlines, bounded output, validated schemas and no repository-controlled configuration or plugins. An adapter is not enabled until its no-execution behavior is verified.
+- Extend the existing trusted tool runner into explicitly selected adapters with controlled arguments/environment, deadlines, bounded output, validated schemas and no repository-controlled configuration or plugins. Network and process-tree isolation are not supplied by the runner. An adapter is not enabled until its no-execution behavior is verified.
 - Validate JSON, SARIF and CycloneDX against pinned schemas. Add missing component identity, dependency relationships and inventory coverage to SBOMs.
-- Tighten configuration validation for actual rule IDs, size limits and suppression provenance.
+- Preserve implemented actual-rule-ID validation, the 64 KiB size limit and strict JSON parsing; add scoped suppression provenance, expiry and metadata redaction.
 
 Acceptance: malformed manifests, truncated parser input, missing tools, timeouts and invalid tool output never appear as completed clean coverage; schema tests pass; finding fingerprints survive unrelated line movement; hostile fixtures never launch repository commands or disclose secret values in reports.
 
 ## M2 — RepoSpect Trace and installation analysis
 
-Current: graph nodes represent files, npm scripts and indicators. Edges link manifest definitions and literal file references; comments and strings can create references. Correlation checks co-occurrence along those references, not dataflow.
+Current: graph nodes include files, npm scripts, indicators, lifecycle entrypoints, parsed commands and unresolved targets. A restricted handwritten shell parser models selected invocations/npm chains alongside inferred literal references. It has correctness gaps and no dedicated parser test suite. Comments and strings can create inferred references. Correlation is co-occurrence, not dataflow.
 
 Missing work:
 
-1. Parse shell commands and npm lifecycle definitions, including npm run chains, working directories and interpreter arguments. Model unresolved expansion instead of guessing.
+1. Correct and test the existing simple-shell/npm parser, including npm run chains, conditional working directories and interpreter arguments. Inline interpreter bodies and unsupported expansion must be explicitly unresolved. Extend grammar only after this gate.
 2. Add JavaScript/TypeScript and Python parsers. Model imports, selected function calls, child processes and relevant constant propagation. Parser dependencies must not require executing target-language code.
 3. Add typed graph nodes for entry points, functions, commands, sensitive resources, destinations, dependencies, container entrypoints and CI jobs as each producer becomes available.
 4. Add typed executes/imports/reads/writes/downloads/connects-to edges with exact evidence and confirmed/inferred/unresolved status.
@@ -111,7 +115,7 @@ Acceptance: inert multilayer fixtures verify deleted/overwritten file behavior, 
 
 ## M7 — Diff, policies, acquisition and CLI completion
 
-Current: diff compares committed snapshots using rule/path/description matching; remote acquisition is anonymous GitHub HEAD only; explain is unsupported; configuration primarily offers global rule suppression.
+Current: diff compares committed snapshots using fingerprints when available, with rule/path/description fallback; remote acquisition is anonymous GitHub HEAD only; explain is unsupported; configuration primarily offers global rule suppression.
 
 Missing work:
 
@@ -127,7 +131,7 @@ Acceptance: diff detects a changed destination or permission even if the lexical
 
 ## M8 — Evaluation, hardening and release gate
 
-Current: unit/integration tests, two brief fuzz runs and local cross-build checks exist. CI/release definitions exist but hosted execution, release validation and signing remain unverified.
+Current: unit/integration/race tests and vet passed in the 2026-12-08 assessment across eight packages. Hosted CI at b592501 succeeded on Ubuntu, macOS and Windows. Historical brief fuzz/cross-build checks exist. Release packaging, signing and native installation on all six advertised targets remain unverified; no independent accuracy corpus exists.
 
 Missing work:
 
@@ -150,10 +154,10 @@ Acceptance: the complete deterministic CLI works with AI disabled; no secret can
 
 ## First implementation batch
 
-1. Add per-module coverage records and regression tests for parser/tool failure semantics.
-2. Add evidence ranges and stable fingerprints; validate existing output schemas.
-3. Add the common safe adapter contract and its timeout/output/redaction tests.
-4. Add shell/npm parsing and a typed trace graph with supported/unresolved execution targets.
-5. Add a small labeled benign/suspicious corpus and publish the first measured baseline.
+1. Close metadata redaction and module-coverage inconsistencies identified in the assessment (RS-P01/P02).
+2. Constrain and test existing shell/npm parsing before extending it (RS-P03).
+3. Validate evidence/fingerprint and output-schema contracts (RS-P04); retain the tool runner foundation, with adapters gated on separate validation.
+4. Validate distribution and first-use workflows for a narrowly scoped preview (RS-P05–P09).
+5. Add an independently labeled benign/suspicious corpus and publish the first measured baseline (RS-P10).
 
 This batch should finish before broadening advertised detection coverage. Update IMPLEMENTATION_STATUS.md after each milestone with changed files, tests actually executed, remaining gaps and security trade-offs.

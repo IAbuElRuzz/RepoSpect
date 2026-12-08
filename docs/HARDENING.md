@@ -10,3 +10,5 @@
 - Configuration is explicitly supplied by the user; no repository-owned configuration is automatically loaded. Suppressions require reasons. AI is not implemented and receives no data.
 
 These limits are not an OS sandbox or a hard memory/CPU quota. Runtime allocations can exceed input size, cancellation is cooperative between analysis operations, and Git archive generation is bounded by captured output rather than OS process memory. Analyze actively mutating inputs in an immutable snapshot. Remote fetching and OSV require HTTPS trust and may disclose repository identity or dependency names respectively. Read LIMITATIONS.md before treating results as a gate.
+
+Output rendering now applies supported credential-pattern redaction to an independent report copy, including filenames, script labels, component metadata and suppression reasons. Native diff and CLI diagnostic paths apply the same redaction. OSV requests exclude metadata matching those patterns with an explicit coverage reason. Pattern coverage is limited; see LIMITATIONS.md.

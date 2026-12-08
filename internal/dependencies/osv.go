@@ -38,21 +38,26 @@ func (c Client) Check(ctx context.Context, r *f.Report) (resultErr error) {
 	components := []f.Component{}
 	seen := map[string]bool{}
 	for _, dep := range r.Components {
-		if !exact.MatchString(dep.Version) {
-			continue
-		}
 		key := dep.Ecosystem + "\x00" + dep.Name + "\x00" + dep.Version
 		if seen[key] {
 			continue
 		}
 		seen[key] = true
+		r.Module("osv").Inputs++
+		if f.RedactText(dep.Name) != dep.Name || f.RedactText(dep.Version) != dep.Version || f.RedactText(dep.Ecosystem) != dep.Ecosystem {
+			r.Issue("osv", "partial", "sensitive_metadata", "", "Dependency metadata matches a supported credential pattern; not transmitted")
+			continue
+		}
+		if !exact.MatchString(dep.Version) {
+			r.Issue("osv", "partial", "unresolved_version", "", "Dependency version is not an exact supported version; not queried")
+			continue
+		}
 		queries = append(queries, map[string]any{"version": dep.Version, "package": map[string]string{"name": dep.Name, "ecosystem": dep.Ecosystem}})
 		components = append(components, dep)
 	}
 	if len(queries) > 1000 {
 		return fmt.Errorf("OSV query limit of 1000 packages exceeded")
 	}
-	r.Module("osv").Inputs = len(queries)
 	if len(queries) == 0 {
 		r.Issue("osv", "partial", "no_exact_versions", "", "No exact supported dependency versions available")
 		r.Coverage = append(r.Coverage, "OSV: no exact supported package versions available")
@@ -112,7 +117,7 @@ func (c Client) Check(ctx context.Context, r *f.Report) (resultErr error) {
 		dep := components[i]
 		for _, v := range result.Vulns {
 			vulnerabilityCount++
-			r.Findings = append(r.Findings, f.Finding{ID: "OSV-" + v.ID + "-" + dep.Name + "-" + dep.Version, RuleID: "RS300", Severity: "MEDIUM", Confidence: "high", Category: "vulnerability", Description: v.ID + " affects " + dep.Name + "@" + dep.Version, Evidence: []f.Evidence{{File: "dependency-inventory", Line: 1, Description: "OSV package/version match; installation and reachability not established"}}, Impact: "Known vulnerability; not evidence of a malicious package. Severity is a triage default, not upstream CVSS.", Remediation: "Review https://osv.dev/vulnerability/" + v.ID + " and upgrade to a fixed version", Source: "osv.dev"})
+			r.Findings = append(r.Findings, f.Finding{ID: "OSV-" + f.Hash(v.ID, dep.Ecosystem, dep.Name, dep.Version), RuleID: "RS300", Severity: "MEDIUM", Confidence: "high", Category: "vulnerability", Description: v.ID + " affects " + dep.Name + "@" + dep.Version, Evidence: []f.Evidence{{File: "dependency-inventory", Line: 1, Description: "OSV package/version match; installation and reachability not established"}}, Impact: "Known vulnerability; not evidence of a malicious package. Severity is a triage default, not upstream CVSS.", Remediation: "Review https://osv.dev/vulnerability/" + v.ID + " and upgrade to a fixed version", Source: "osv.dev"})
 		}
 	}
 	limits := r.Limitations[:0]

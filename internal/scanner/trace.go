@@ -33,8 +33,7 @@ func correlate(r *f.Report, files map[string]string, o Options) {
 					continue
 				}
 				if edgeCount >= 10000 {
-					r.Complete = false
-					r.Limitations = append(r.Limitations, "Cross-file edge limit reached")
+					r.Issue("trace", "partial", "edge_budget", name, "Cross-file edge limit reached")
 					return
 				}
 				r.Graph.Edges = append(r.Graph.Edges, f.Edge{From: name, To: target, Kind: "references", Relationship: "inferred", Evidence: f.Evidence{File: name, Line: n + 1, Description: "Literal local path reference; invocation not proven"}})

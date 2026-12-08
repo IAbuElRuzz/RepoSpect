@@ -315,6 +315,7 @@ func buildGraph(r *f.Report, files map[string]string, o Options) {
 			}
 			if err := json.Unmarshal([]byte(body), &p); err != nil {
 				r.Issue("trace", "partial", "invalid_manifest", name, "Invalid package manifest")
+				r.Issue("dependencies", "partial", "invalid_manifest", name, "Invalid package manifest")
 				r.Limitations = append(r.Limitations, "Invalid package manifest: "+Safe(name))
 				continue
 			}
@@ -328,8 +329,7 @@ func buildGraph(r *f.Report, files map[string]string, o Options) {
 			sort.Strings(keys)
 			if len(keys) > 1000 {
 				keys = keys[:1000]
-				r.Complete = false
-				r.Limitations = append(r.Limitations, "Manifest script limit: "+Safe(name))
+				r.Issue("trace", "partial", "script_budget", name, "Manifest script limit reached")
 			}
 			for _, key := range keys {
 				cmd := p.Scripts[key]
@@ -357,6 +357,7 @@ func buildGraph(r *f.Report, files map[string]string, o Options) {
 			addFinding(r, o, "RS101", "INFO", "install", name, 1, "Python installation/build entry point", "Build backends or setup scripts can execute code", "Inspect backend and build requirements before installation")
 		}
 		if filepath.Base(name) == "go.mod" {
+			r.Module("dependencies").Inputs++
 			sc := bufio.NewScanner(strings.NewReader(body))
 			sc.Buffer(make([]byte, 4096), int(o.MaxFileBytes)+1)
 			inRequire := false
@@ -374,8 +375,7 @@ func buildGraph(r *f.Report, files map[string]string, o Options) {
 					fields = fields[1:]
 				} else if !inRequire {
 					if fields[0] == "replace" {
-						r.Complete = false
-						r.Limitations = append(r.Limitations, "Go replace directives not resolved: "+Safe(name))
+						r.Issue("dependencies", "partial", "unresolved_go_replace", name, "Go replace directives not resolved")
 					}
 					continue
 				}
@@ -391,8 +391,9 @@ func buildGraph(r *f.Report, files map[string]string, o Options) {
 				}
 			}
 			if sc.Err() != nil {
-				r.Complete = false
-				r.Limitations = append(r.Limitations, "Go manifest line parsing failed: "+Safe(name))
+				r.Issue("dependencies", "partial", "parser_limit", name, "Go manifest line parsing failed")
+			} else {
+				r.Module("dependencies").Analyzed++
 			}
 		}
 

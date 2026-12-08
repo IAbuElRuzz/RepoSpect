@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -28,7 +29,10 @@ func main() {
 	os.Exit(run(ctx, os.Args[1:], os.Stdout, os.Stderr))
 }
 func run(ctx context.Context, args []string, out, errOut io.Writer) int {
-	fail := func(err error) int { fmt.Fprintln(errOut, "repospect:", scanner.Safe(err.Error())); return 2 }
+	fail := func(err error) int {
+		fmt.Fprintln(errOut, "repospect:", scanner.Safe(f.RedactText(err.Error())))
+		return 2
+	}
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
 		fmt.Fprintln(out, "RepoSpect — Inspect before you execute.\nUsage: repospect <scan|trace|deps|install-audit> [path] [flags]\n       repospect <infra|secrets|cicd|agents> scan [path] [flags]\nFlags: --format text|json|sarif|sbom|mermaid|dot --offline --no-color\n       --fail-on info|low|medium|high|critical --config FILE --timeout 30s --osv\nExit: 0 completed, 1 policy threshold, 2 error, 3 incomplete coverage\nAll scans are local and static. See docs/LIMITATIONS.md.")
 		return 0
@@ -62,7 +66,8 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 		return fail(errors.New("unknown command; use --help"))
 	}
 	flags := flag.NewFlagSet(cmd, flag.ContinueOnError)
-	flags.SetOutput(errOut)
+	var flagErrors bytes.Buffer
+	flags.SetOutput(&flagErrors)
 	format := flags.String("format", "text", "report format")
 	threshold := flags.String("fail-on", "", "severity threshold")
 	config := flags.String("config", "", "JSON suppression configuration")
@@ -91,6 +96,11 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 		}
 	}
 	if err := flags.Parse(reordered); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			fmt.Fprint(errOut, flagErrors.String())
+		} else {
+			fmt.Fprint(errOut, scanner.Safe(f.RedactText(flagErrors.String())))
+		}
 		return 2
 	}
 	if len(positionals) > 1 {
@@ -198,12 +208,18 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 
 func diff(ctx context.Context, args []string, out, errOut io.Writer) int {
 	flags := flag.NewFlagSet("diff", flag.ContinueOnError)
-	flags.SetOutput(errOut)
+	var flagErrors bytes.Buffer
+	flags.SetOutput(&flagErrors)
 	base := flags.String("base", "main", "base revision")
 	head := flags.String("head", "HEAD", "head revision")
 	format := flags.String("format", "text", "text or json")
 	timeout := flags.Duration("timeout", 30*time.Second, "timeout")
 	if err := flags.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			fmt.Fprint(errOut, flagErrors.String())
+		} else {
+			fmt.Fprint(errOut, scanner.Safe(f.RedactText(flagErrors.String())))
+		}
 		return 2
 	}
 	if flags.NArg() != 0 || (*format != "text" && *format != "json") || *timeout <= 0 {
@@ -214,8 +230,16 @@ func diff(ctx context.Context, args []string, out, errOut io.Writer) int {
 	defer cancel()
 	result, err := revision.Compare(ctx, ".", *base, *head, scanner.Defaults())
 	if err != nil {
-		fmt.Fprintln(errOut, "repospect:", scanner.Safe(err.Error()))
+		fmt.Fprintln(errOut, "repospect:", scanner.Safe(f.RedactText(err.Error())))
 		return 2
+	}
+	for _, group := range [][]f.Finding{result.Introduced, result.Resolved, result.Unchanged} {
+		for i := range group {
+			group[i] = group[i].Redacted()
+		}
+	}
+	for i := range result.Limitations {
+		result.Limitations[i] = f.RedactText(result.Limitations[i])
 	}
 	if *format == "json" {
 		if err := json.NewEncoder(out).Encode(result); err != nil {

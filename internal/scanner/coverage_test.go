@@ -2,6 +2,9 @@ package scanner
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
+	f "github.com/IAbuElRuzz/RepoSpect/pkg/findings"
 	"strings"
 	"testing"
 )
@@ -53,5 +56,57 @@ func TestStableFingerprints(t *testing.T) {
 	ev := b.Findings[0].Evidence[0]
 	if ev.Line != 2 || ev.Column != 1 || ev.EndColumn <= ev.Column || ev.Kind != "lexical-match" {
 		t.Fatalf("invalid evidence: %+v", ev)
+	}
+}
+
+func TestManifestModuleConsistency(t *testing.T) {
+	for _, tc := range []struct{ file, body, code string }{
+		{"package.json", "{invalid", "invalid_manifest"},
+		{"go.mod", "module example.invalid/demo\nreplace example.invalid/lib => ../lib\n", "unresolved_go_replace"},
+	} {
+		t.Run(tc.code, func(t *testing.T) {
+			root := t.TempDir()
+			put(t, root, tc.file, tc.body)
+			r, err := (Engine{Defaults()}).Scan(context.Background(), root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			m := r.Module("dependencies")
+			if r.Complete || m.Status != "partial" || m.Inputs != 1 {
+				t.Fatalf("inconsistent module: %+v", m)
+			}
+			found := false
+			for _, issue := range m.Issues {
+				found = found || issue.Code == tc.code
+			}
+			if !found {
+				t.Fatal("missing module-specific reason")
+			}
+		})
+	}
+}
+
+func TestGraphBudgetsHaveModuleReasons(t *testing.T) {
+	root := t.TempDir()
+	scripts := make(map[string]string)
+	for i := 0; i < 1001; i++ {
+		scripts[fmt.Sprintf("script%d", i)] = "echo inert"
+	}
+	data, err := json.Marshal(map[string]any{"scripts": scripts})
+	if err != nil {
+		t.Fatal(err)
+	}
+	put(t, root, "package.json", string(data))
+	r, err := (Engine{Defaults()}).Scan(context.Background(), root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Complete || r.Module("trace").Status != "partial" {
+		t.Fatal("script budget hidden from module")
+	}
+	r = f.Report{Complete: true}
+	correlate(&r, map[string]string{"a.sh": strings.Repeat("b.js ", 10001), "b.js": "// inert"}, Defaults())
+	if r.Complete || r.Module("trace").Status != "partial" || r.Module("trace").Issues[0].Code != "edge_budget" {
+		t.Fatal("edge budget hidden from module")
 	}
 }

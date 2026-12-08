@@ -70,6 +70,9 @@ func parseShell(input string) ([]shellCommand, error) {
 			continue
 		}
 		if c == '\\' {
+			if quote == '"' {
+				return commands, fmt.Errorf("double-quoted escapes are not resolved")
+			}
 			escaped = true
 			active = true
 			continue
@@ -107,7 +110,10 @@ func parseShell(input string) ([]shellCommand, error) {
 			}
 			continue
 		}
-		if c == '\n' || c == ';' || c == '|' || c == '&' {
+		if c == '|' || c == '&' {
+			return commands, fmt.Errorf("conditional, pipeline and background execution is not resolved")
+		}
+		if c == '\n' || c == ';' {
 			flushCommand()
 			if c == '\n' {
 				line++
@@ -126,7 +132,7 @@ func parseShell(input string) ([]shellCommand, error) {
 			commandLine = line
 		}
 		active = true
-		if c == '$' || c == '`' {
+		if c == '$' || c == '`' || c == '*' || c == '?' || c == '[' || c == '~' {
 			dynamic = true
 		}
 		word.WriteRune(c)
@@ -135,6 +141,15 @@ func parseShell(input string) ([]shellCommand, error) {
 		return commands, fmt.Errorf("unterminated shell quote or escape")
 	}
 	flushCommand()
+	for _, cmd := range commands {
+		if len(cmd.Words) == 0 {
+			continue
+		}
+		switch cmd.Words[0].Text {
+		case "if", "then", "else", "elif", "fi", "for", "while", "until", "do", "done", "case", "esac", "select", "function", "!":
+			return nil, fmt.Errorf("compound shell syntax is not resolved")
+		}
+	}
 	return commands, nil
 }
 func localTarget(base, value string, files map[string]string) (string, bool) {
@@ -187,11 +202,13 @@ func lifecycle(key string) bool {
 	return key == "preinstall" || key == "install" || key == "postinstall" || key == "prepare"
 }
 func addShellCommands(r *f.Report, files map[string]string, scripts map[string]map[string]string, from, file, base, body string, start int) {
+	r.Module("trace").Inputs++
 	commands, err := parseShell(body)
 	if err != nil {
 		r.Issue("trace", "partial", "unresolved_shell", file, "Shell syntax is outside the supported simple-command subset")
 		return
 	}
+	r.Module("trace").Analyzed++
 	if len(commands) > 1000 {
 		r.Issue("trace", "partial", "command_budget", file, "Command limit reached")
 		commands = commands[:1000]
@@ -232,21 +249,19 @@ func addShellCommands(r *f.Report, files map[string]string, scripts map[string]m
 		}
 		exe := words[0].Text
 		if exe == "cd" {
-			if len(words) != 2 || words[1].Dynamic || strings.HasPrefix(words[1].Text, "/") {
-				unresolved()
-				continue
-			}
-			next := path.Clean(path.Join(base, words[1].Text))
-			if next == ".." || strings.HasPrefix(next, "../") {
-				unresolved()
-				continue
-			}
-			base = next
-			continue
+			// Even a literal directory change can fail. Do not attach subsequent
+			// relative invocations to an assumed working directory.
+			unresolved()
+			return
 		}
+
 		manifest := path.Join(base, "package.json")
 		if exe == "npm" || exe == "pnpm" || exe == "yarn" {
 			offset := 1
+			if exe == "npm" && (len(words) < 2 || (words[1].Text != "run" && words[1].Text != "run-script")) {
+				unresolved()
+				continue
+			}
 			if len(words) > 1 && (words[1].Text == "run" || words[1].Text == "run-script") {
 				offset = 2
 			}
@@ -264,12 +279,15 @@ func addShellCommands(r *f.Report, files map[string]string, scripts map[string]m
 		switch path.Base(exe) {
 		case "node", "nodejs", "python", "python3", "python2", "bash", "sh", "zsh", "source", ".":
 			targetIndex = 1
-			for targetIndex < len(words) && strings.HasPrefix(words[targetIndex].Text, "-") {
-				if words[targetIndex].Text == "-c" || words[targetIndex].Text == "-e" || words[targetIndex].Text == "-m" {
-					targetIndex = -1
-					break
-				}
+			// Flags may evaluate inline code, load modules or consume a path.
+			// Until interpreter-specific grammars exist, accept only a literal
+			// positional script (optionally following --).
+			if targetIndex < len(words) && words[targetIndex].Text == "--" {
 				targetIndex++
+			}
+			if targetIndex < len(words) && strings.HasPrefix(words[targetIndex].Text, "-") {
+				unresolved()
+				continue
 			}
 		default:
 			if strings.Contains(exe, "/") {

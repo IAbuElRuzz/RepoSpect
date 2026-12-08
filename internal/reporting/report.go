@@ -15,6 +15,7 @@ type Reporter interface {
 }
 
 func Write(w io.Writer, r f.Report, format string) error {
+	r = r.Redacted()
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	switch format {
@@ -94,6 +95,6 @@ func Write(w io.Writer, r f.Report, format string) error {
 		_, err := fmt.Fprintf(w, "Coverage complete within supported analysis: %t\n", r.Complete)
 		return err
 	default:
-		return fmt.Errorf("unsupported format %q", format)
+		return fmt.Errorf("unsupported format %q", f.RedactText(format))
 	}
 }

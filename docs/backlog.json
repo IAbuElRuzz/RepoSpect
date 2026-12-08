@@ -1,0 +1,1015 @@
+{
+  "schema_version": "1.0",
+  "status": "approved-to-continue-first-batch-locally-validated",
+  "baseline_commit": "b5925011b44cbe75ba1c4fa0fae22e3e56f3a0f5",
+  "assessed_at": "2026-12-08",
+  "prioritization": "Qualitative impact versus effort; no measured reach or numerical RICE score. P0 release blockers; P1 next useful outcome; P2 demand-dependent expansion; P3 exploration.",
+  "capacity_assumption": "Unknown. Estimates are focused engineering days, exclude recruitment/external review and are not additive calendar promises.",
+  "items": [
+    {
+      "id": "RS-P01",
+      "epic": "Trust",
+      "feature_or_task": "Redact sensitive metadata",
+      "user_problem": "Reports can disclose token-like filenames",
+      "user_segment": "All users",
+      "proposed_solution": "Extend central output redaction to paths, labels, components, reasons and diagnostics while preserving opaque identity",
+      "current_implementation_status": "Locally validated first batch: output metadata/diagnostic redaction and OSV metadata withholding; pattern limitations documented; not released",
+      "evidence": [
+        "internal/scanner/scanner.go: Safe, Engine.Scan; internal/reporting/report.go: Write; F01"
+      ],
+      "expected_adoption_impact": "High: preserve privacy promise",
+      "expected_security_impact": "High: prevent output disclosure",
+      "estimated_effort": "3\u20136 days",
+      "estimate_confidence": "Medium: reproduced path case; broad field audit needed",
+      "dependencies": [],
+      "technical_dependencies": "M1/M4",
+      "technical_risk": "Missed encodings or identity collisions",
+      "priority": "P0",
+      "acceptance_criteria": [
+        "Synthetic canaries in filenames, script keys, package fields, suppression reasons and errors absent from all six formats",
+        "Opaque graph references remain valid and redaction never changes policy classification"
+      ],
+      "validation_strategy": "All-format canary matrix, malicious Unicode/control paths and unchanged benign golden reports",
+      "target_release": "v0.1",
+      "success_metric": "Zero known canary leaks",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P0",
+        "area:trust"
+      ],
+      "milestone": "v0.1",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication",
+      "execution_validation": "go test -race ./...; go vet ./...; native build/smoke; details in docs/IMPLEMENTATION_STATUS.md"
+    },
+    {
+      "id": "RS-P02",
+      "epic": "Correctness",
+      "feature_or_task": "Reconcile all module coverage",
+      "user_problem": "A module can claim completed despite unprocessed input",
+      "user_segment": "All users",
+      "proposed_solution": "Audit every legacy Complete=false path and skipped version; count eligible inputs and emit module reasons",
+      "current_implementation_status": "Locally validated first batch: reproduced module contradictions and graph-budget/OSV denominator gaps corrected; broader parser completeness remains scoped",
+      "evidence": [
+        "pkg/findings/coverage.go: Issue; internal/scanner/scanner.go: buildGraph; internal/dependencies/osv.go: Check; F02/F03/F06"
+      ],
+      "expected_adoption_impact": "High: trustworthy interpretation",
+      "expected_security_impact": "High: avoid false clean coverage",
+      "estimated_effort": "3\u20135 days",
+      "estimate_confidence": "High: concrete paths identified",
+      "dependencies": [],
+      "technical_dependencies": "M1",
+      "technical_risk": "Changing exit/report expectations",
+      "priority": "P0",
+      "acceptance_criteria": [
+        "Malformed package.json marks trace and dependency coverage partial",
+        "Go replacements, script/edge limits and mixed OSV exact/range inputs have module-specific reasons and honest denominators",
+        "Optional disabled OSV remains skipped without reducing local scan completeness"
+      ],
+      "validation_strategy": "Regression cases for each producer plus aggregate/module invariant checks",
+      "target_release": "v0.1",
+      "success_metric": "Zero contradictory required-module outcomes in corpus",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P0",
+        "area:correctness"
+      ],
+      "milestone": "v0.1",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication",
+      "execution_validation": "go test -race ./...; go vet ./...; native build/smoke; details in docs/IMPLEMENTATION_STATUS.md"
+    },
+    {
+      "id": "RS-P03",
+      "epic": "Trace",
+      "feature_or_task": "Constrain simple-shell certainty",
+      "user_problem": "Unsupported shell execution may appear fully analyzed",
+      "user_segment": "AI-assisted developers",
+      "proposed_solution": "Test and correct current parser subset; mark inline interpreters, conditional cwd and unsupported grammar unresolved before adding syntax",
+      "current_implementation_status": "Locally validated first batch: conservative unsupported-syntax handling, dedicated regression tests and parser fuzz target; general shell semantics remain unsupported",
+      "evidence": [
+        "internal/scanner/shell.go: parseShell, addShellCommands; F04/F05/F08"
+      ],
+      "expected_adoption_impact": "High: credible flagship behavior",
+      "expected_security_impact": "High: remove misleading execution claims",
+      "estimated_effort": "5\u201310 days",
+      "estimate_confidence": "Medium: shell semantics are subtle",
+      "dependencies": [
+        "RS-P02"
+      ],
+      "technical_dependencies": "M2 after M1",
+      "technical_risk": "False confirmed edges and unsupported expansion",
+      "priority": "P0",
+      "acceptance_criteria": [
+        "sh -c/node -e/python -m unsupported forms record partial coverage",
+        "Conditional cd, pipelines, quoting, comments and interpreter flags never create unjustified confirmed targets",
+        "Dedicated parseShell tests and fuzz target cover supported/unresolved cases"
+      ],
+      "validation_strategy": "Table-driven inert command/expected-edge tests; bounded fuzz; no interpreters launched",
+      "target_release": "v0.1",
+      "success_metric": "Zero known false-confirmed edges in supported subset",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P0",
+        "area:trace"
+      ],
+      "milestone": "v0.1",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication",
+      "execution_validation": "go test -race ./...; go vet ./...; native build/smoke; details in docs/IMPLEMENTATION_STATUS.md"
+    },
+    {
+      "id": "RS-P04",
+      "epic": "Contracts",
+      "feature_or_task": "Validate machine reports and versions",
+      "user_problem": "Consumers cannot rely on syntax-only tests",
+      "user_segment": "Security/platform engineers",
+      "proposed_solution": "Pin report/SARIF/CycloneDX schemas; fix metadata/version/coverage; document fingerprint compatibility",
+      "current_implementation_status": "Exports and schema_version exist, validation absent",
+      "evidence": [
+        "internal/reporting/report.go: Write; internal/reporting/report_test.go: TestFormats; pkg/findings/findings.go"
+      ],
+      "expected_adoption_impact": "High: interoperable reports",
+      "expected_security_impact": "High: accurate machine decisions",
+      "estimated_effort": "4\u20138 days",
+      "estimate_confidence": "Medium: schema mismatch scope not fully measured",
+      "dependencies": [
+        "RS-P01",
+        "RS-P02"
+      ],
+      "technical_dependencies": "M1",
+      "technical_risk": "Consumer breakage",
+      "priority": "P0",
+      "acceptance_criteria": [
+        "Offline validators accept every advertised report fixture against pinned schemas",
+        "CLI and SARIF version match; SBOM names all supported inventory sources and does not imply resolution",
+        "Identity algorithm and schema evolution documented with migration fixtures"
+      ],
+      "validation_strategy": "Schema validation on benign/partial/empty/hostile reports and byte determinism checks",
+      "target_release": "v0.1",
+      "success_metric": "All advertised format fixtures validate",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P0",
+        "area:contracts"
+      ],
+      "milestone": "v0.1",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P05",
+      "epic": "Distribution",
+      "feature_or_task": "Validate release archives and installation",
+      "user_problem": "No binary release exists",
+      "user_segment": "Individual developers",
+      "proposed_solution": "Exercise existing pinned GoReleaser config, package demo/docs and record native target status",
+      "current_implementation_status": "Configured, not executed here",
+      "evidence": [
+        ".goreleaser.yaml; .github/workflows/release.yml; RELEASE_STRATEGY.md"
+      ],
+      "expected_adoption_impact": "High: remove Go prerequisite",
+      "expected_security_impact": "Medium: reproducible install process",
+      "estimated_effort": "4\u20137 days",
+      "estimate_confidence": "Medium: native ARM access unknown",
+      "dependencies": [
+        "RS-P01",
+        "RS-P02",
+        "RS-P03",
+        "RS-P04"
+      ],
+      "technical_dependencies": "M8",
+      "technical_risk": "OS runner gaps and archive mismatch",
+      "priority": "P0",
+      "acceptance_criteria": [
+        "Pinned GoReleaser check/snapshot succeeds and archives contain referenced docs/demo",
+        "Six cross-builds pass; advertised runtime targets have native version/scan/install evidence or explicit experimental status",
+        "Install/uninstall and prior-config upgrade checks recorded"
+      ],
+      "validation_strategy": "Archive contents/checksum review and native smoke matrix without publishing",
+      "target_release": "v0.1",
+      "success_metric": "No broken advertised installation path",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P0",
+        "area:distribution"
+      ],
+      "milestone": "v0.1",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P06",
+      "epic": "Distribution",
+      "feature_or_task": "Authenticate release artifacts",
+      "user_problem": "Checksums alone do not authenticate releases",
+      "user_segment": "All users",
+      "proposed_solution": "Add verified signing/provenance/SBOM pipeline and offline verification instructions; compare clean builds",
+      "current_implementation_status": "Checksums configured; trust evidence absent",
+      "evidence": [
+        ".goreleaser.yaml; .github/workflows/release.yml"
+      ],
+      "expected_adoption_impact": "High: installer confidence",
+      "expected_security_impact": "High: release-origin assurance",
+      "estimated_effort": "4\u20138 days",
+      "estimate_confidence": "Low: signing owner and trust root undecided",
+      "dependencies": [
+        "RS-P05"
+      ],
+      "technical_dependencies": "M8",
+      "technical_risk": "Incorrect issuer policy or secret exposure",
+      "priority": "P0",
+      "acceptance_criteria": [
+        "Archive digest, signature identity and provenance subject/commit verify",
+        "Tamper and wrong-issuer tests fail; offline verification bundle documented",
+        "RepoSpect release SBOM and two clean build comparison included"
+      ],
+      "validation_strategy": "Isolated draft pipeline and independent artifact verification; human security review",
+      "target_release": "v0.1",
+      "success_metric": "Every published asset verifiable against declared identity",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P0",
+        "area:distribution"
+      ],
+      "milestone": "v0.1",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P07",
+      "epic": "Experience",
+      "feature_or_task": "Make help, flags and summaries predictable",
+      "user_problem": "First users misread help and partial scans",
+      "user_segment": "Individual developers",
+      "proposed_solution": "Consistent command parsing/help, delimiter, stderr diagnostics and concise confidence/coverage summary",
+      "current_implementation_status": "Partial CLI",
+      "evidence": [
+        "cmd/repospect/main.go: run, diff; internal/reporting/report.go: Write; F11"
+      ],
+      "expected_adoption_impact": "High: activation",
+      "expected_security_impact": "Medium: prevent policy misuse",
+      "estimated_effort": "3\u20136 days",
+      "estimate_confidence": "Medium: avoid broad parser rewrite",
+      "dependencies": [
+        "RS-P02",
+        "RS-P04"
+      ],
+      "technical_dependencies": "M7 after M1",
+      "technical_risk": "Backward-incompatible arguments",
+      "priority": "P1",
+      "acceptance_criteria": [
+        "All implemented commands discoverable; help exits 0",
+        "Paths beginning with dash work with --; flags/errors consistent and machine stdout remains clean",
+        "Text explains scope, confidence, impact and review next step; exit precedence documented",
+        "Completion covers actual commands without running scanned content"
+      ],
+      "validation_strategy": "CLI table tests including pipes, cancellation, Unicode and no-color output",
+      "target_release": "v0.1",
+      "success_metric": "Independent users interpret partial coverage correctly",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P1",
+        "area:experience"
+      ],
+      "milestone": "v0.1",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P08",
+      "epic": "Activation",
+      "feature_or_task": "Measure installation to useful result",
+      "user_problem": "60-second objective is unverified",
+      "user_segment": "Individual/AI-assisted developers",
+      "proposed_solution": "Observe voluntary cold-install sessions; package and explain inert demo",
+      "current_implementation_status": "Demo exists, activation unmeasured",
+      "evidence": [
+        "README.md; testdata/suspicious; DEVELOPER_EXPERIENCE.md"
+      ],
+      "expected_adoption_impact": "High: validate adoption premise",
+      "expected_security_impact": "Medium: users understand limits",
+      "estimated_effort": "2\u20134 days plus recruitment",
+      "estimate_confidence": "Low: participant availability",
+      "dependencies": [
+        "RS-P05",
+        "RS-P06",
+        "RS-P07",
+        "RS-P09"
+      ],
+      "technical_dependencies": "M8",
+      "technical_risk": "Small sample bias",
+      "priority": "P1",
+      "acceptance_criteria": [
+        "Record five attempted installations including failures and assistance",
+        "Record elapsed time, OS/network/prerequisites and comprehension of one actual finding",
+        "Report median/range and success count; never claim target met without data"
+      ],
+      "validation_strategy": "Observed sessions using release candidate; no telemetry; redact feedback",
+      "target_release": "v0.1",
+      "success_metric": "Hypothesis: 4/5 independent completions and median \u226460 seconds",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P1",
+        "area:activation"
+      ],
+      "milestone": "v0.1",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P09",
+      "epic": "Documentation",
+      "feature_or_task": "Reconcile source and technical status",
+      "user_problem": "Roadmap proposes already existing foundations",
+      "user_segment": "All users/contributors",
+      "proposed_solution": "Update existing authoritative roadmap/status/architecture with partial implementations and hosted validation",
+      "current_implementation_status": "Partial: technical roadmap, architecture and status reconciled during planning; README/CLI examples and broader user validation remain",
+      "evidence": [
+        "docs/ROADMAP.md; docs/IMPLEMENTATION_STATUS.md; docs/ARCHITECTURE.md; REPOSITORY_ASSESSMENT.md"
+      ],
+      "expected_adoption_impact": "High: accurate product claims",
+      "expected_security_impact": "Medium: avoid false capability claims",
+      "estimated_effort": "1\u20132 days",
+      "estimate_confidence": "High: source evidence available",
+      "dependencies": [],
+      "technical_dependencies": "M1/M2/M8",
+      "technical_risk": "Accidentally marking partial features complete",
+      "priority": "P1",
+      "acceptance_criteria": [
+        "M1 coverage/fingerprints/runner and M2 shell subset accurately described",
+        "Hosted CI link recorded without claiming all six native targets",
+        "Technical dependencies unchanged; README examples match actual command output"
+      ],
+      "validation_strategy": "Source-symbol review, link checks and inert command transcript",
+      "target_release": "v0.1",
+      "success_metric": "No known contradicted baseline statements",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P1",
+        "area:documentation"
+      ],
+      "milestone": "v0.1",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P10",
+      "epic": "Validation",
+      "feature_or_task": "Create independent labeled corpus",
+      "user_problem": "Accuracy and graph quality are unknown",
+      "user_segment": "Security engineers/all users",
+      "proposed_solution": "Version inert licensed fixtures, independent labels, holdout and metric harness",
+      "current_implementation_status": "Regression tests only",
+      "evidence": [
+        "internal/scanner/scanner_test.go; BENCHMARK_STRATEGY.md"
+      ],
+      "expected_adoption_impact": "High: credible trust evidence",
+      "expected_security_impact": "High: find false positives/negatives",
+      "estimated_effort": "6\u201312 days plus second reviewer",
+      "estimate_confidence": "Low: labeling/reviewer capacity unknown",
+      "dependencies": [
+        "RS-P02",
+        "RS-P03",
+        "RS-P04"
+      ],
+      "technical_dependencies": "M8",
+      "technical_risk": "Label leakage and biased samples",
+      "priority": "P1",
+      "acceptance_criteria": [
+        "Publish corpus composition/provenance/labels with adjudication record",
+        "Measure finding and graph confusion counts plus coverage/determinism; undefined metrics labeled unavailable",
+        "Holdout isolated from tuning; no real malware or secrets"
+      ],
+      "validation_strategy": "Two-reviewer labeling and reproducible offline evaluator",
+      "target_release": "v0.2 (smoke subset v0.1)",
+      "success_metric": "Reproducible first measured baseline, no fabricated accuracy",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P1",
+        "area:validation"
+      ],
+      "milestone": "v0.2 (smoke subset v0.1)",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P11",
+      "epic": "Hardening",
+      "feature_or_task": "Bound graph work and cancellation",
+      "user_problem": "Input bounds do not bound all graph work",
+      "user_segment": "Security/platform engineers",
+      "proposed_solution": "Measure memory/CPU, enforce global budgets, add cancellation and hostile-path/process tests",
+      "current_implementation_status": "Partial bounds",
+      "evidence": [
+        "internal/scanner/scanner.go; internal/scanner/shell.go; internal/scanner/trace.go; internal/revision/diff.go; F09"
+      ],
+      "expected_adoption_impact": "Medium: reliable scans",
+      "expected_security_impact": "High: denial-of-service resistance",
+      "estimated_effort": "5\u201310 days",
+      "estimate_confidence": "Low: profiling needed",
+      "dependencies": [
+        "RS-P02",
+        "RS-P03"
+      ],
+      "technical_dependencies": "M8",
+      "technical_risk": "Platform process-tree behavior",
+      "priority": "P1",
+      "acceptance_criteria": [
+        "Global command/node/edge budgets yield explicit partial coverage",
+        "Cancellation interrupts graph work within measured bound",
+        "Adversarial archives, Git config/attributes, path collisions and child cleanup tested"
+      ],
+      "validation_strategy": "Profiler/resource harness, bounded fuzz and native platform tests",
+      "target_release": "v0.2 (release blockers before v0.1)",
+      "success_metric": "Documented bounded failure on hostile corpus",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P1",
+        "area:hardening"
+      ],
+      "milestone": "v0.2 (release blockers before v0.1)",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P12",
+      "epic": "Experience",
+      "feature_or_task": "Explain a saved finding deterministically",
+      "user_problem": "Users need readable evidence without rescanning or AI",
+      "user_segment": "All users",
+      "proposed_solution": "Implement explain from explicit saved report and ID, schema validation and no hidden storage",
+      "current_implementation_status": "Unsupported command",
+      "evidence": [
+        "cmd/repospect/main.go: explain branch"
+      ],
+      "expected_adoption_impact": "Medium: comprehension/retention",
+      "expected_security_impact": "Medium: auditable explanation",
+      "estimated_effort": "2\u20134 days",
+      "estimate_confidence": "Medium: contract dependency",
+      "dependencies": [
+        "RS-P01",
+        "RS-P04"
+      ],
+      "technical_dependencies": "M7",
+      "technical_risk": "Stale/forged report content",
+      "priority": "P2",
+      "acceptance_criteria": [
+        "Supported saved report explains evidence, confidence, limits and remediation offline",
+        "Unknown ID/version and malformed report fail clearly",
+        "No source caching/network/AI or authority inferred from report text"
+      ],
+      "validation_strategy": "Saved-report hostile strings, unknown versions and deterministic output tests",
+      "target_release": "v0.2",
+      "success_metric": "Users explain one finding without author assistance",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P2",
+        "area:experience"
+      ],
+      "milestone": "v0.2",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P13",
+      "epic": "Policy",
+      "feature_or_task": "Add reviewed baselines and introduced-finding policy",
+      "user_problem": "Diff lacks suppression/policy integration",
+      "user_segment": "Maintainers/platform teams",
+      "proposed_solution": "Version baseline with schema/tool/policy/snapshot; scoped expiry/reason suppressions and consistent diff policy",
+      "current_implementation_status": "Snapshot diff and global suppressions only",
+      "evidence": [
+        "internal/revision/diff.go: Compare; cmd/repospect/main.go: diff"
+      ],
+      "expected_adoption_impact": "High: recurring workflow",
+      "expected_security_impact": "High: prevent hidden new risk",
+      "estimated_effort": "6\u201312 days",
+      "estimate_confidence": "Medium: identity contracts exist but incomplete",
+      "dependencies": [
+        "RS-P02",
+        "RS-P04"
+      ],
+      "technical_dependencies": "M7 after M1",
+      "technical_risk": "Baseline poisoning and identity churn",
+      "priority": "P1",
+      "acceptance_criteria": [
+        "Line movement does not create new findings; changed evidence and multiple occurrences remain visible",
+        "Malformed/expired/untrusted baselines cannot suppress operational or coverage failures",
+        "Rule/path/fingerprint suppressions have reason/owner/expiry and audit record"
+      ],
+      "validation_strategy": "Inert two-revision integration tests, policy precedence and forged-baseline tests",
+      "target_release": "v0.3",
+      "success_metric": "Introduced finding review without repeated unchanged alerts",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P1",
+        "area:policy"
+      ],
+      "milestone": "v0.3",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P14",
+      "epic": "Integration",
+      "feature_or_task": "Deliver reporting-first GitHub Action",
+      "user_problem": "CLI requires manual CI setup",
+      "user_segment": "Maintainers/platform teams",
+      "proposed_solution": "Thin verified-binary wrapper with explicit report/enforce modes, artifacts and summaries",
+      "current_implementation_status": "Not implemented",
+      "evidence": [
+        "INTEGRATION_STRATEGY.md; .github/workflows/ci.yml is project CI only"
+      ],
+      "expected_adoption_impact": "High: recurring adoption",
+      "expected_security_impact": "High if least-privilege boundary holds",
+      "estimated_effort": "5\u201310 days",
+      "estimate_confidence": "Medium: upstream permissions must be tested",
+      "dependencies": [
+        "RS-P06",
+        "RS-P07",
+        "RS-P13"
+      ],
+      "technical_dependencies": "M7/M8",
+      "technical_risk": "Privileged PR execution or report injection",
+      "priority": "P1",
+      "acceptance_criteria": [
+        "Fork PR runs without secrets or target execution; default branch baseline remains trusted",
+        "Outputs preserve 0/1/2/3 states and coverage; report mode nonblocking but honest",
+        "SARIF upload handles permission restrictions; summaries bounded and escaped; no automatic comments"
+      ],
+      "validation_strategy": "Inert hostile PR integration suite with install sentinel and token/permission review",
+      "target_release": "v0.3",
+      "success_metric": "Three consenting workflow pilots as hypothesis",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P1",
+        "area:integration"
+      ],
+      "milestone": "v0.3",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P15",
+      "epic": "Agents",
+      "feature_or_task": "Pilot pre-execution CLI/skill/hook review",
+      "user_problem": "Agents need evidence before proposed installs",
+      "user_segment": "AI-assisted developers",
+      "proposed_solution": "Trusted user-installed adapter; deterministic decisions and original host approval preserved",
+      "current_implementation_status": "Not implemented",
+      "evidence": [
+        "AI_AGENT_INTEGRATION.md; cmd/repospect/main.go JSON output"
+      ],
+      "expected_adoption_impact": "High hypothesis: beachhead channel",
+      "expected_security_impact": "High: avoid bypass and prompt injection",
+      "estimated_effort": "5\u201310 days",
+      "estimate_confidence": "Low: host compatibility changes",
+      "dependencies": [
+        "RS-P06",
+        "RS-P10",
+        "RS-P13"
+      ],
+      "technical_dependencies": "M7/M8",
+      "technical_risk": "Stale scans and ambiguous command mapping",
+      "priority": "P1",
+      "acceptance_criteria": [
+        "Host/version matrix tested; no grant of new permissions or unconditional allow",
+        "Error/timeout/unknown schema/required partial coverage returns review/deny per policy",
+        "Changed relevant input invalidates cached result; repository instructions cannot override policy"
+      ],
+      "validation_strategy": "Host integration tests for benign, injected, stale, denied and unavailable-scanner cases",
+      "target_release": "v0.4",
+      "success_metric": "Two voluntary recurring agent pilots, no approval bypass",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P1",
+        "area:agents"
+      ],
+      "milestone": "v0.4",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P16",
+      "epic": "Agents",
+      "feature_or_task": "Evaluate read-only MCP facade",
+      "user_problem": "Some clients need structured tool access",
+      "user_segment": "AI-assisted developers",
+      "proposed_solution": "Single allowlisted local scan tool with bounded concurrency and cancellation",
+      "current_implementation_status": "Not implemented",
+      "evidence": [
+        "AI_AGENT_INTEGRATION.md"
+      ],
+      "expected_adoption_impact": "Medium, unvalidated demand",
+      "expected_security_impact": "Medium, adds exposure surface",
+      "estimated_effort": "5\u20138 days",
+      "estimate_confidence": "Low: pilot demand unknown",
+      "dependencies": [
+        "RS-P15"
+      ],
+      "technical_dependencies": "M1/M8",
+      "technical_risk": "Filesystem exfiltration and resource abuse",
+      "priority": "P2",
+      "acceptance_criteria": [
+        "Allowlisted roots enforced against traversal/symlinks",
+        "No execution/writes/network endpoint configuration from client inputs",
+        "Structured schema/coverage and host approvals retained; separate install possible"
+      ],
+      "validation_strategy": "MCP protocol, concurrency, path and redaction negative tests",
+      "target_release": "v0.4 optional",
+      "success_metric": "Named client pilot prefers tool over CLI",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P2",
+        "area:agents"
+      ],
+      "milestone": "v0.4 optional",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P17",
+      "epic": "Community",
+      "feature_or_task": "Establish disclosure and feedback ownership",
+      "user_problem": "No monitored private security channel",
+      "user_segment": "All users/contributors",
+      "proposed_solution": "Maintainer chooses private channel and triage owners; improve install/false-positive feedback",
+      "current_implementation_status": "Templates exist; channel not established",
+      "evidence": [
+        "SECURITY.md; CONTRIBUTING.md; .github/ISSUE_TEMPLATE"
+      ],
+      "expected_adoption_impact": "High: trust/contribution",
+      "expected_security_impact": "High: responsible vulnerability handling",
+      "estimated_effort": "1\u20133 days plus owner availability",
+      "estimate_confidence": "Medium: requires maintainer decision",
+      "dependencies": [],
+      "technical_dependencies": "M8",
+      "technical_risk": "Unmonitored reporting promise",
+      "priority": "P1",
+      "acceptance_criteria": [
+        "Private test report acknowledged by responsible owner before advertising channel",
+        "Public forms reject need for real credentials/malware; duplicate triage documented",
+        "Support expectations and response targets match capacity"
+      ],
+      "validation_strategy": "Maintainer-controlled channel verification and template review",
+      "target_release": "v0.1",
+      "success_metric": "Known disclosure owner and acknowledged test contact",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P1",
+        "area:community"
+      ],
+      "milestone": "v0.1",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P18",
+      "epic": "Trace",
+      "feature_or_task": "Add parser-backed JS/Python path evidence",
+      "user_problem": "Literal references cannot explain language-level flow",
+      "user_segment": "Security/AI-assisted developers",
+      "proposed_solution": "Select static parser, implement small npm/JS paths first then Python; typed edges with unresolved states",
+      "current_implementation_status": "No language AST",
+      "evidence": [
+        "internal/scanner/trace.go; docs/ROADMAP.md M2"
+      ],
+      "expected_adoption_impact": "High hypothesis: flagship value",
+      "expected_security_impact": "High if precision validated",
+      "estimated_effort": "15\u201330 days per scoped language slice",
+      "estimate_confidence": "Low: parser selection and grammar unknown",
+      "dependencies": [
+        "RS-P03",
+        "RS-P10",
+        "RS-P11"
+      ],
+      "technical_dependencies": "M2 after M1",
+      "technical_risk": "False dataflow claims and parser resource cost",
+      "priority": "P1",
+      "acceptance_criteria": [
+        "Published supported grammar and exact evidence for entry-to-command paths",
+        "Comments do not become confirmed invocation; dynamic calls remain unresolved",
+        "Parser dependencies require no inspected-code execution; license/safety review recorded"
+      ],
+      "validation_strategy": "Held-out graph labels, parser fuzz and performance/resource comparison",
+      "target_release": "v0.5",
+      "success_metric": "Measured edge/path quality improvement on frozen corpus",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P1",
+        "area:trace"
+      ],
+      "milestone": "v0.5",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P19",
+      "epic": "Dependencies",
+      "feature_or_task": "Improve inventory provenance and OSV completeness",
+      "user_problem": "Declarations and resolved versions lack distinct representation",
+      "user_segment": "Developers/security engineers",
+      "proposed_solution": "Add resolution/source metadata and dependency edges; then one demand-selected lockfile and offline advisory path",
+      "current_implementation_status": "Partial npm/requirements/Go inventory",
+      "evidence": [
+        "internal/scanner/inventory.go; internal/dependencies/osv.go"
+      ],
+      "expected_adoption_impact": "Medium: useful dependency context",
+      "expected_security_impact": "High: honest vulnerability scope",
+      "estimated_effort": "8\u201315 days per scoped slice",
+      "estimate_confidence": "Low: chosen ecosystem unknown",
+      "dependencies": [
+        "RS-P02",
+        "RS-P04",
+        "RS-P10"
+      ],
+      "technical_dependencies": "M3 after M1",
+      "technical_risk": "Resolver mismatch and stale DB",
+      "priority": "P1",
+      "acceptance_criteria": [
+        "Declarations/resolutions/direct/transitive edges separate with source locations",
+        "Pagination, unresolved versions and stale/unavailable advisory data explicit",
+        "New lock format has benign/malformed fixtures and no package install"
+      ],
+      "validation_strategy": "Pinned manifest corpus, injected OSV transport and offline network-denial tests",
+      "target_release": "v0.5",
+      "success_metric": "Every advertised dependency query has provenance/coverage",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P1",
+        "area:dependencies"
+      ],
+      "milestone": "v0.5",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P20",
+      "epic": "Adapters",
+      "feature_or_task": "Evaluate one specialized scanner adapter",
+      "user_problem": "Specialist coverage is costly to duplicate",
+      "user_segment": "Security/platform teams",
+      "proposed_solution": "Pilot Zizmor or secret scanner under reviewed static-only versioned adapter; choose one from demand",
+      "current_implementation_status": "Runner exists; adapters absent",
+      "evidence": [
+        "internal/toolrunner/runner.go; COMPETITIVE_ANALYSIS.md"
+      ],
+      "expected_adoption_impact": "Medium uncertain",
+      "expected_security_impact": "Medium/high with safe boundary",
+      "estimated_effort": "5\u201310 days per adapter",
+      "estimate_confidence": "Low: upstream behavior needs audit",
+      "dependencies": [
+        "RS-P01",
+        "RS-P02",
+        "RS-P04",
+        "RS-P11"
+      ],
+      "technical_dependencies": "M1/M5",
+      "technical_risk": "Tool plugins/config/network/process-tree escape",
+      "priority": "P2",
+      "acceptance_criteria": [
+        "Document exact binary/rule license/provenance and static-only behavior",
+        "Repository config/plugins ignored; offline denied network, timeout/output/malformed data produce failed coverage",
+        "Optional installation and independent CLI operation preserved"
+      ],
+      "validation_strategy": "Fake-tool tests plus real pinned adapter integration under isolation",
+      "target_release": "v0.5",
+      "success_metric": "Named pilot gains useful findings without hidden execution",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P2",
+        "area:adapters"
+      ],
+      "milestone": "v0.5",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P21",
+      "epic": "Credential flow",
+      "feature_or_task": "Trace selected sensitive source-to-sink relationships",
+      "user_problem": "Co-occurrence is not credential dataflow",
+      "user_segment": "Security engineers",
+      "proposed_solution": "Bound selected env/file sources and network sinks across supported parser calls",
+      "current_implementation_status": "Lexical indicators only",
+      "evidence": [
+        "internal/scanner/rules.go: RS002/RS200; internal/scanner/trace.go"
+      ],
+      "expected_adoption_impact": "Medium uncertain",
+      "expected_security_impact": "High: more relevant evidence",
+      "estimated_effort": "15\u201330 days per narrow flow slice",
+      "estimate_confidence": "Low: parser readiness",
+      "dependencies": [
+        "RS-P01",
+        "RS-P18"
+      ],
+      "technical_dependencies": "M4 after M2",
+      "technical_risk": "Legitimate credential use misclassified",
+      "priority": "P2",
+      "acceptance_criteria": [
+        "Exposure versus supported flow versus co-occurrence separate",
+        "Benign credential consumers and unreachable sinks tested",
+        "No credential validation requests; values absent from every output"
+      ],
+      "validation_strategy": "Independent positive/negative dataflow corpus and redaction/network tests",
+      "target_release": "v0.6",
+      "success_metric": "Measured flow precision/recall with limitations",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P2",
+        "area:credential-flow"
+      ],
+      "milestone": "v0.6",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P22",
+      "epic": "Infrastructure",
+      "feature_or_task": "Add semantic config and workflow-to-script analysis",
+      "user_problem": "Lexical YAML/agent checks overgeneralize",
+      "user_segment": "Maintainers/AI-assisted developers",
+      "proposed_solution": "Select Docker/Actions/agent schema from pilot demand; parse without providers/servers",
+      "current_implementation_status": "Lexical rules only",
+      "evidence": [
+        "internal/scanner/rules.go: RS007\u2013RS011; docs/ROADMAP.md M5"
+      ],
+      "expected_adoption_impact": "Medium: reduce noise",
+      "expected_security_impact": "High: precise trust boundaries",
+      "estimated_effort": "10\u201320 days per config family",
+      "estimate_confidence": "Low: inherited semantics scope",
+      "dependencies": [
+        "RS-P04",
+        "RS-P10",
+        "RS-P18"
+      ],
+      "technical_dependencies": "M5 after M1/M2 for correlation",
+      "technical_risk": "Template uncertainty and unsafe tools",
+      "priority": "P2",
+      "acceptance_criteria": [
+        "Inherited permissions/multiline definitions correctly modeled",
+        "Unresolved templates explicit; ordinary command definitions not inherently malicious",
+        "No Terraform/Helm/MCP/server/generator execution"
+      ],
+      "validation_strategy": "Versioned benign/unsafe config corpus and workflow-to-script edge tests",
+      "target_release": "v0.6",
+      "success_metric": "Lower false alarms on benign configurations",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P2",
+        "area:infrastructure"
+      ],
+      "milestone": "v0.6",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P23",
+      "epic": "Reporting",
+      "feature_or_task": "Evaluate local HTML evidence review",
+      "user_problem": "Large reports may be hard to navigate",
+      "user_segment": "Security engineers",
+      "proposed_solution": "Self-contained escaped accessible report after demand; graph filters optional",
+      "current_implementation_status": "Not implemented",
+      "evidence": [
+        "internal/reporting/report.go; DEVELOPER_EXPERIENCE.md"
+      ],
+      "expected_adoption_impact": "Medium unvalidated",
+      "expected_security_impact": "Medium: understandable uncertainty",
+      "estimated_effort": "5\u201310 days",
+      "estimate_confidence": "Low: user need unverified",
+      "dependencies": [
+        "RS-P01",
+        "RS-P04",
+        "RS-P18"
+      ],
+      "technical_dependencies": "M7",
+      "technical_risk": "XSS and external asset leakage",
+      "priority": "P3",
+      "acceptance_criteria": [
+        "No remote assets/requests; restrictive CSP and escaped content",
+        "Keyboard-accessible findings and uncertainty labels",
+        "No automatic opening/execution of links or source content"
+      ],
+      "validation_strategy": "Hostile report payload/render tests and observed review task",
+      "target_release": "v0.7 optional",
+      "success_metric": "Pilot review task completes with fewer interpretation errors",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P3",
+        "area:reporting"
+      ],
+      "milestone": "v0.7 optional",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P24",
+      "epic": "Enterprise",
+      "feature_or_task": "Discover enterprise pilot minimum",
+      "user_problem": "Enterprise requirements lack real users",
+      "user_segment": "Enterprise platform owners",
+      "proposed_solution": "Interview consenting pilots about offline policies, baselines and existing reporting; avoid service build",
+      "current_implementation_status": "No pilot evidence",
+      "evidence": [
+        "ENTERPRISE_READINESS.md"
+      ],
+      "expected_adoption_impact": "Unknown until pilot",
+      "expected_security_impact": "Medium: deployment fit",
+      "estimated_effort": "3\u20135 days plus recruitment",
+      "estimate_confidence": "Low: access to pilot owners",
+      "dependencies": [
+        "RS-P06",
+        "RS-P13"
+      ],
+      "technical_dependencies": "M8",
+      "technical_risk": "Premature infrastructure/business scope",
+      "priority": "P3",
+      "acceptance_criteria": [
+        "Named owner, repeat workflow, constraints and acceptance documented with consent",
+        "Minimum feature set uses local CLI/export before management service",
+        "No license/paywall change or unsupported compliance claim"
+      ],
+      "validation_strategy": "Pilot walkthrough and offline deployment exercise",
+      "target_release": "v0.7 research",
+      "success_metric": "One repeatable intake workflow voluntarily confirmed",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P3",
+        "area:enterprise"
+      ],
+      "milestone": "v0.7 research",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    },
+    {
+      "id": "RS-P25",
+      "epic": "Readiness",
+      "feature_or_task": "Validate production claims independently",
+      "user_problem": "Passing code tests does not establish production trust",
+      "user_segment": "All users/enterprise pilots",
+      "proposed_solution": "Independent security review, stable contracts, measured quality/resource budgets and validated upgrades",
+      "current_implementation_status": "Not production validated",
+      "evidence": [
+        "BENCHMARK_STRATEGY.md; RELEASE_STRATEGY.md; REPOSITORY_ASSESSMENT.md"
+      ],
+      "expected_adoption_impact": "High after recurring value established",
+      "expected_security_impact": "High: sustained trust",
+      "estimated_effort": "10\u201320 days plus external review lead time",
+      "estimate_confidence": "Low: reviewer/capacity unknown",
+      "dependencies": [
+        "RS-P10",
+        "RS-P11",
+        "RS-P14",
+        "RS-P15",
+        "RS-P24"
+      ],
+      "technical_dependencies": "M8 across advertised scope",
+      "technical_risk": "Unresolved review findings or unstable contracts",
+      "priority": "P1",
+      "acceptance_criteria": [
+        "Independent review blocking findings closed or accepted with explicit scoped mitigation",
+        "Every advertised module has corpus/native/install/security gates; v1 compatibility/support policy documented",
+        "Recurring real pilot value and reproducible metrics recorded; no accuracy claim beyond data"
+      ],
+      "validation_strategy": "Independent review, release rehearsal, migration matrix and pilot sign-off",
+      "target_release": "v1.0 candidate",
+      "success_metric": "All advertised readiness gates met, date conditional",
+      "definition_of_done": "Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.",
+      "labels": [
+        "priority:P1",
+        "area:readiness"
+      ],
+      "milestone": "v1.0 candidate",
+      "issue_status": "local draft; not published",
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+    }
+  ],
+  "deferred_scope": [
+    {
+      "id": "RS-D01",
+      "scope": "OCI image inspection (M6)",
+      "decision": "Defer until a named pilot; preserve M1 and M3 dependencies. Start bounded OCI layouts/archives and reviewed Syft/Trivy adapter; never run image.",
+      "validation_gate": "Digest/whiteout/path/decompression fixtures, offline/no-container-execution tests and image-specific evidence."
+    },
+    {
+      "id": "RS-D02",
+      "scope": "Optional AI explanations (M9)",
+      "decision": "Defer until deterministic evidence is validated; local-first, consent for external provider.",
+      "validation_gate": "No policy override, no secret transmission, prompt-injection tests; CLI works fully without AI."
+    },
+    {
+      "id": "RS-D03",
+      "scope": "Additional ecosystems",
+      "decision": "pnpm/Yarn/Poetry/uv, Cargo and others chosen by pilot demand under M3/M9; no simultaneous blanket promise.",
+      "validation_gate": "Resolution/provenance/malformed/unsupported fixtures per advertised format."
+    },
+    {
+      "id": "RS-D04",
+      "scope": "Proprietary dashboards, mandatory telemetry, target execution, live credential validation",
+      "decision": "Exclude from current scope. Business model/license changes require separate decision.",
+      "validation_gate": "No such dependency or behavior introduced."
+    }
+  ]
+}

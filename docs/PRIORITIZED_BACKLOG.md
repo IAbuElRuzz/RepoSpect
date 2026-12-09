@@ -156,7 +156,7 @@ Acceptance criteria:
 - **User problem:** Checksums alone do not authenticate releases
 - **User segment:** All users
 - **Proposed solution:** Add verified signing/provenance/SBOM pipeline and offline verification instructions; compare clean builds
-- **Current implementation status:** Partial: release SBOMs and six-target cold-cache binary comparisons validated locally; pinned signing/verifier pipeline configured; real tagged signature and offline tests pending
+- **Current implementation status:** Partial: release SBOMs and cold-cache binary comparisons pass locally and in three-OS CI; pinned signing/verifier pipeline configured; real tagged signature and offline tests pending
 - **Evidence:** .goreleaser.yaml; .github/workflows/release.yml
 - **Expected adoption impact:** High: installer confidence
 - **Expected security impact:** High: release-origin assurance

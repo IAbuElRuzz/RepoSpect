@@ -1,6 +1,6 @@
 # Verify RepoSpect release artifacts
 
-Status, 2026-12-09: the release pipeline is configured for signed build provenance, release SBOMs and repeat-build checks. No tagged release or real RepoSpect signing run has been exercised yet. Do not describe the project as shipping authenticated releases until the end-to-end gates pass. This guide describes that configured contract and the remaining acceptance checks.
+Status, 2026-12-09: the release pipeline is configured for signed build provenance, release SBOMs and repeat-build checks. Hosted validation at 39ce9ce: [all six test/package jobs passed](https://github.com/IAbuElRuzz/RepoSpect/actions/runs/48270032950). The package jobs exercised pinned Syft installation, six-target archives/SBOMs, native CLI smoke, offline SBOM schema checks and two cold-cache native binary builds on Linux amd64, macOS arm64 and Windows amd64. This is separate from the still-unexecuted tag-only signing workflow. No tagged release or real RepoSpect signing run has been exercised yet. Do not describe the project as shipping authenticated releases until the end-to-end gates pass. This guide describes that configured contract and the remaining acceptance checks.
 
 ## Publisher policy
 

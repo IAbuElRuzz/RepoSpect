@@ -208,7 +208,7 @@
       "user_problem": "Checksums alone do not authenticate releases",
       "user_segment": "All users",
       "proposed_solution": "Add verified signing/provenance/SBOM pipeline and offline verification instructions; compare clean builds",
-      "current_implementation_status": "Partial: release SBOMs and six-target cold-cache binary comparisons validated locally; pinned signing/verifier pipeline configured; real tagged signature and offline tests pending",
+      "current_implementation_status": "Partial: release SBOMs and cold-cache binary comparisons pass locally and in three-OS CI; pinned signing/verifier pipeline configured; real tagged signature and offline tests pending",
       "evidence": [
         ".goreleaser.yaml; .github/workflows/release.yml; scripts/verify_release.py; scripts/reproduce_release.py; docs/RELEASE_VERIFICATION.md"
       ],
@@ -238,8 +238,8 @@
       "milestone": "v0.1",
       "issue_status": "local draft; not published",
       "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication",
-      "execution_status": "partial-local-validation",
-      "execution_validation": "Six Syft CycloneDX 1.5 SBOMs passed offline schema and complete file-digest checks. Six packaged binaries matched two cold-cache committed-source builds on one host. Ten Python regressions passed. Real signed-bundle tests and independent builders remain unverified."
+      "execution_status": "partial-local-and-hosted-validation",
+      "execution_validation": "Six Syft CycloneDX 1.5 SBOMs passed offline schema and complete file-digest checks. Six packaged binaries matched two cold-cache committed-source builds on one host. Ten Python regressions passed. Real signed-bundle tests and independent builders remain unverified. All six hosted jobs passed at 39ce9ce in run 48270032950, including native package/SBOM/reproduction gates on Linux amd64, macOS arm64 and Windows amd64."
     },
     {
       "id": "RS-P07",

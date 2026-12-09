@@ -2,6 +2,8 @@
 
 ## 2026-12-09 — Hosted packaging and RS-P06 release-trust foundation
 
+Hosted validation at 39ce9ce: [all six test/package jobs passed](https://github.com/IAbuElRuzz/RepoSpect/actions/runs/48270032950). The package jobs exercised pinned Syft installation, six-target archives/SBOMs, native CLI smoke, offline SBOM schema checks and two cold-cache native binary builds on Linux amd64, macOS arm64 and Windows amd64. This is separate from the still-unexecuted tag-only signing workflow.
+
 Pushed c8511bb (scan contracts/packaging). The three hosted package jobs passed on Linux amd64, macOS arm64 and Windows amd64 in [run 48156031027](https://github.com/IAbuElRuzz/RepoSpect/actions/runs/48156031027). The Windows Go job exposed CRLF conversion of a pinned vendor license; 342592d preserves upstream schema/license bytes with Git attributes. No schema digests were weakened or normalized during validation.
 
 RS-P06 now has pinned Syft archive inventories, a strict GitHub attestation verifier, tag-only signing configuration and reproducibility checks. Six local CycloneDX 1.5 SBOMs validate against the vendored schema and exactly match bundled file names/SHA-256 digests, including upstream license material. The binary cataloger identifies runtime Go components without misclassifying the test-only validator as linked code. Syft is release-only and uses explicit configuration with enrichment/update/license-network lookups disabled.

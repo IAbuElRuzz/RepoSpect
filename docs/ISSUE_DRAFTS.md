@@ -107,7 +107,7 @@ Labels: priority:P0, area:distribution. Milestone: v0.1. Epic: Distribution. Dep
 
 Checksums alone do not authenticate releases. Add verified signing/provenance/SBOM pipeline and offline verification instructions; compare clean builds.
 
-Evidence: .goreleaser.yaml; .github/workflows/release.yml. Current state: Partial: release SBOMs and six-target cold-cache binary comparisons validated locally; pinned signing/verifier pipeline configured; real tagged signature and offline tests pending.
+Evidence: .goreleaser.yaml; .github/workflows/release.yml. Current state: Partial: release SBOMs and cold-cache binary comparisons pass locally and in three-OS CI; pinned signing/verifier pipeline configured; real tagged signature and offline tests pending.
 
 Acceptance criteria:
 

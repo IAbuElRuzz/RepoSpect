@@ -224,3 +224,32 @@ func TestJSONContractRejectsInvalidFields(t *testing.T) {
 		}
 	}
 }
+
+// Release SBOMs describe RepoSpect distribution bytes, not inspected dependencies.
+// This optional maintainer gate is enabled by packaging/release workflows.
+func TestReleaseSBOMContracts(t *testing.T) {
+	dir := os.Getenv("REPOSPECT_RELEASE_SBOM_DIR")
+	if dir == "" {
+		t.Skip("release SBOM directory not selected")
+	}
+	files, err := filepath.Glob(filepath.Join(dir, "*.cdx.json"))
+	if err != nil || len(files) != 6 {
+		t.Fatalf("expected six release SBOMs: %v, %v", files, err)
+	}
+	schema := pinnedSchema(t, "vendor/bom-1.5.schema.json")
+	for _, file := range files {
+		t.Run(filepath.Base(file), func(t *testing.T) {
+			data, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var value any
+			if err := json.Unmarshal(data, &value); err != nil {
+				t.Fatal(err)
+			}
+			if err := schema.Validate(value); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}

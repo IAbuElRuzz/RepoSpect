@@ -4,7 +4,7 @@ This plan is based on inspection of the current source, not an assumption that a
 
 ## Execution update
 
-The first RS-P01–P03 slice has been implemented and locally validated: output metadata redaction, the reproduced coverage contradictions, and conservative unsupported-shell handling. See [validation and remaining limitations](IMPLEMENTATION_STATUS.md). RS-P04 now adds pinned scan JSON/SARIF/CycloneDX schema validation, consistent version metadata and honest inventory exports. RS-P05 now has six validated snapshot archives and native macOS amd64 packaged smoke; the configured hosted package matrix has not yet run. M1/M2 are still partial; diff/baseline compatibility, deeper semantics and remaining release validation are required.
+The first RS-P01–P03 slice has been implemented and locally validated: output metadata redaction, the reproduced coverage contradictions, and conservative unsupported-shell handling. See [validation and remaining limitations](IMPLEMENTATION_STATUS.md). RS-P04 now adds pinned scan JSON/SARIF/CycloneDX schema validation, consistent version metadata and honest inventory exports. RS-P05 now has six validated snapshot archives and native macOS amd64 packaged smoke; hosted packaging also passed on Linux amd64, macOS arm64 and Windows amd64. RS-P06 adds validated release inventories and same-builder binary comparisons; signing/offline authenticity still require a real tagged run. M1/M2 are still partial; diff/baseline compatibility, deeper semantics and remaining release validation are required.
 
 ## Priorities and delivery order
 
@@ -131,7 +131,7 @@ Acceptance: diff detects a changed destination or permission even if the lexical
 
 ## M8 — Evaluation, hardening and release gate
 
-Current: unit/integration/race tests and vet passed in the 2026-12-08 assessment across eight packages. Hosted CI at b592501 succeeded on Ubuntu, macOS and Windows. Historical brief fuzz/cross-build checks exist. RS-P05 now validates local six-target snapshot contents/checksums and macOS amd64 packaged runtime. Signing, hosted package jobs and native installation on the remaining targets remain unverified; no independent accuracy corpus exists.
+Current: unit/integration/race tests and vet passed in the 2026-12-08 assessment across eight packages. Hosted CI at b592501 succeeded on Ubuntu, macOS and Windows. Historical brief fuzz/cross-build checks exist. RS-P05 now validates local six-target snapshot contents/checksums and macOS amd64 packaged runtime. Hosted P05 package jobs passed on three OS families. RS-P06 release SBOMs and local six-target binary repeatability pass; actual signing and native installation on the remaining targets remain unverified; no independent accuracy corpus exists.
 
 Missing work:
 

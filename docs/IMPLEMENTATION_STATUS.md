@@ -1,5 +1,17 @@
 # Implementation status
 
+## 2026-12-09 — Hosted packaging and RS-P06 release-trust foundation
+
+Pushed c8511bb (scan contracts/packaging). The three hosted package jobs passed on Linux amd64, macOS arm64 and Windows amd64 in [run 48156031027](https://github.com/IAbuElRuzz/RepoSpect/actions/runs/48156031027). The Windows Go job exposed CRLF conversion of a pinned vendor license; 342592d preserves upstream schema/license bytes with Git attributes. No schema digests were weakened or normalized during validation.
+
+RS-P06 now has pinned Syft archive inventories, a strict GitHub attestation verifier, tag-only signing configuration and reproducibility checks. Six local CycloneDX 1.5 SBOMs validate against the vendored schema and exactly match bundled file names/SHA-256 digests, including upstream license material. The binary cataloger identifies runtime Go components without misclassifying the test-only validator as linked code. Syft is release-only and uses explicit configuration with enrichment/update/license-network lookups disabled.
+
+All six packaged binaries matched two committed-source builds in separate source directories with initially empty caches on the same macOS amd64 host, using Go 1.27.4. This measures same-builder binary repeatability, not independent builders or archive reproducibility. The signed release is configured to include this evidence plus final archives, SBOMs and checksums, and to reject tampered bytes/wrong issuer/workflow/commit before creating a draft. Ten Python regression tests pass for wrapper failure/identity policy, tool digest rejection, inventory integrity and build mismatch handling; these are not cryptographic proof.
+
+P06 remains partial: no real signing/tagged pipeline, offline signed-bundle verification, independently operated build comparison or production-readiness claim. No tag or release was created. See [verification contract](RELEASE_VERIFICATION.md), [platform evidence](INSTALLATION.md) and [release gates](RELEASE_STRATEGY.md).
+
+Hosted follow-up: all six test/package jobs passed after the byte-preservation fix at 342592d ([run 48252688812](https://github.com/IAbuElRuzz/RepoSpect/actions/runs/48252688812)). This validates P04/P05 on that commit; P06 adds new steps and needs separate CI evidence.
+
 ## 2026-12-08 — RS-P05 local packaging validation
 
 Preserved the existing GoReleaser v2.8.2 configuration and exercised it before extending the archive file list. The original archive included nested documentation assets but omitted the demo and several linked/supporting files. All six updated archives now contain the demo, docs/assets, schemas/licenses, legacy fixture, changelog, contribution guide and validation helper. Pinned configuration validation and snapshot cross-builds passed; all archive checksums, required contents and relative Markdown/HTML links passed.

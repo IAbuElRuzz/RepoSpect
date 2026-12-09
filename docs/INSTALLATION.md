@@ -18,7 +18,7 @@ On Windows use `go build -trimpath -o bin/repospect.exe ./cmd/repospect` and `./
 
 Once a reviewed release exists, select its exact version and operating system/CPU on the [official releases page](https://github.com/IAbuElRuzz/RepoSpect/releases). Download that archive and its matching `checksums.txt`. Do not mix versions. Linux/macOS use `.tar.gz`; Windows uses `.zip`. `amd64` means x86-64; `arm64` means AArch64. Cross-build availability does not establish native support; consult the target evidence below.
 
-Checksums detect corrupted or changed bytes. A checksum downloaded alongside an archive does not independently authenticate its publisher. Signing/provenance and offline authenticity verification remain release gates in [RELEASE_STRATEGY.md](RELEASE_STRATEGY.md). Do not use an untrusted snapshot merely because its checksum matches.
+Checksums detect corrupted or changed bytes. A checksum downloaded alongside an archive does not independently authenticate its publisher. The configured [signed provenance verification procedure](RELEASE_VERIFICATION.md) must pass before extraction; its first real tagged run remains a release gate. Signing is not yet a validated distribution capability. Do not use an untrusted snapshot merely because its checksum matches.
 
 ### Linux and macOS
 
@@ -79,7 +79,7 @@ For “command not found”, use the full binary path and verify the selected ar
 
 ## Packaging validation and target evidence
 
-Maintainers can run these commands against reviewed RepoSpect sources using GoReleaser **v2.8.2**, Go and Python 3.10+:
+Maintainers can run these commands against reviewed RepoSpect sources using GoReleaser **v2.8.2**, Go, Python 3.10+ and digest-pinned **Syft v1.57.2** on PATH (provision with `python3 scripts/install_syft.py /your/tool/directory`):
 
 ```sh
 goreleaser check
@@ -88,15 +88,15 @@ goreleaser release --snapshot --skip=publish --clean
 python3 -B scripts/release_smoke.py
 ```
 
-The helper verifies SHA-256, all six archive contents, packaged relative Markdown links and HTML asset links, then runs only the host-matching packaged RepoSpect binary in a temporary directory. It checks version metadata, the inert demo, JSON/SARIF/SBOM, exits 0/1/2/3 and existing configuration syntax. `--no-native` verifies archives only. Python and GoReleaser are maintainer validation dependencies, not runtime requirements for the CLI. This helper is for trusted RepoSpect build output, not arbitrary archive acquisition.
+The helper verifies SHA-256, all six archive contents, packaged relative Markdown links, HTML asset links and per-file release SBOM digests, then runs only the host-matching packaged RepoSpect binary in a temporary directory. It checks version metadata, the inert demo, JSON/SARIF/SBOM, exits 0/1/2/3 and existing configuration syntax. `--no-native` verifies archives only. Python, Syft and GoReleaser are maintainer validation dependencies, not runtime requirements for the CLI. This helper is for trusted RepoSpect build output, not arbitrary archive acquisition.
 
-| Target | Local snapshot evidence, 2026-12-08 | Remaining runtime evidence |
+| Target | Snapshot evidence through 2026-12-09 | Remaining runtime evidence |
 | --- | --- | --- |
 | macOS amd64 | Cross-build and local native smoke | Download/quarantine, manual install/upgrade, cancellation |
-| macOS arm64 | Cross-build only | Hosted native smoke and installation trials |
-| Linux amd64 | Cross-build only | Hosted native smoke and installation trials |
+| macOS arm64 | Cross-build and hosted native smoke | Download/install/upgrade and cancellation trials |
+| Linux amd64 | Cross-build and hosted native smoke | Download/install/upgrade and cancellation trials |
 | Linux arm64 | Cross-build only | Native runner and installation trials |
-| Windows amd64 | Cross-build only | Hosted native smoke, PowerShell/install and reserved-path trials |
+| Windows amd64 | Cross-build and hosted native smoke | PowerShell/install/upgrade, reserved-path and cancellation trials |
 | Windows arm64 | Cross-build only | Native runner and installation trials |
 
-All targets remain preview/experimental; this table records evidence, not a support promise. The reusable package workflow runs on Ubuntu, macOS and Windows and logs the actual host architecture. Its configuration alone is not a successful hosted run, nor does three-OS CI cover all six native combinations. Record hosted run URLs and actual architectures before updating these rows. Local snapshots may include uncommitted inputs; their commit-derived version is not proof of exact source provenance. Published candidates must be built from a reviewed clean commit.
+All targets remain preview/experimental; this table records evidence, not a support promise. The reusable package workflow runs on Ubuntu, macOS and Windows and logs the actual host architecture. The packaging jobs in [run 48156031027](https://github.com/IAbuElRuzz/RepoSpect/actions/runs/48156031027) passed on Linux amd64, macOS arm64 and Windows amd64; that run had a separate Windows schema-digest test failure, fixed by preserving vendored bytes. Three-OS CI does not cover all six native combinations. New P06 SBOM/reproduction steps require their own hosted results. Local snapshots may include uncommitted inputs; their commit-derived version is not proof of exact source provenance. Published candidates must be built from a reviewed clean commit.

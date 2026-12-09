@@ -91,6 +91,32 @@ def verify_links(files):
                 raise ValueError(f'Broken packaged link: {name} -> {link}')
 
 
+def verify_sbom(document, files, archive_name):
+    if document.get('bomFormat') != 'CycloneDX' or document.get('specVersion') != '1.5':
+        raise ValueError('Expected CycloneDX 1.5 release SBOM')
+    if document['metadata']['component']['name'] != archive_name:
+        raise ValueError('Release SBOM describes a different archive')
+    components = document.get('components', [])
+    names = {c['name'] for c in components if c['type'] == 'library'}
+    if not {'github.com/IAbuElRuzz/RepoSpect', 'stdlib'} <= names:
+        raise ValueError('Release SBOM is missing compiled Go components')
+    if 'github.com/santhosh-tekuri/jsonschema/v5' in names:
+        raise ValueError('Test-only validator was included in the release runtime inventory')
+    indexed = {}
+    for component in components:
+        if component['type'] != 'file':
+            continue
+        name = component['name'].removeprefix('/')
+        if name in indexed:
+            raise ValueError('Duplicate SBOM file')
+        indexed[name] = next((h['content'] for h in component.get('hashes', []) if h['alg'] == 'SHA-256'), None)
+    if set(indexed) != set(files):
+        raise ValueError('Release SBOM file inventory differs from archive contents')
+    for name, data in files.items():
+        if indexed[name] != hashlib.sha256(data).hexdigest():
+            raise ValueError(f'Release SBOM file digest mismatch: {name}')
+
+
 def run_native(files, system):
     with tempfile.TemporaryDirectory(prefix='repospect-install-') as tmp:
         root = Path(tmp) / 'install space \u03a9'
@@ -160,6 +186,9 @@ def verify(dist, native=True):
         if not required <= files.keys():
             raise ValueError(f'{archive.name} missing: {sorted(required - files.keys())}')
         verify_links(files)
+        sbom_path = archive.with_name(archive.name + '.cdx.json')
+        verify_digest(sbom_path, checksums[sbom_path.name])
+        verify_sbom(json.loads(sbom_path.read_text(encoding='utf-8')), files, archive.name)
         print(f'{archive.name}: checksum, contents and Markdown/HTML links verified')
         if native and target == host:
             print(f'Native {target}: {run_native(files, target[0])}, demo and exits 0/1/2/3 passed')

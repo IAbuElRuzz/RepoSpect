@@ -20,7 +20,17 @@ jobs:
           go-version: '1.24.x'
           cache: false
       - run: go install github.com/goreleaser/goreleaser/v2@v2.8.2
+      - name: Install digest-pinned release SBOM tool
+        shell: bash
+        run: |
+          python -B scripts/install_syft.py "$RUNNER_TEMP/repospect-tools"
+          echo "$RUNNER_TEMP/repospect-tools" >> "$GITHUB_PATH"
       - run: goreleaser check
       - run: python -B -m unittest discover -s scripts -p "test_*.py"
       - run: goreleaser release --snapshot --skip=publish --clean
       - run: python -B scripts/release_smoke.py
+      - run: go test ./internal/reporting -run TestReleaseSBOMContracts -count=1
+        env:
+          REPOSPECT_RELEASE_SBOM_DIR: ${{ github.workspace }}/dist
+      - name: Compare native binary with two cold-cache builds
+        run: python -B scripts/reproduce_release.py

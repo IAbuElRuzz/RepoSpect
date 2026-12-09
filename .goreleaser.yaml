@@ -6,7 +6,7 @@ builds:
     env: [CGO_ENABLED=0]
     goos: [linux, darwin, windows]
     goarch: [amd64, arm64]
-    flags: [-trimpath]
+    flags: [-trimpath, -buildvcs=false]
     ldflags:
       - "-s -w -buildid= -X main.version={{.Version}}"
 archives:
@@ -28,6 +28,22 @@ archives:
       - testdata/suspicious/*
       - testdata/reports/*
       - scripts/*.py
+      - scripts/*.yaml
+sboms:
+  - artifacts: archive
+    documents:
+      - "{{ .ArtifactName }}.cdx.json"
+    args:
+      - scan
+      - "file:$artifact"
+      - --config
+      - ../scripts/syft.yaml
+      - --override-default-catalogers
+      - go-module-binary-cataloger
+      - --source-version
+      - "{{ .Version }}"
+      - --output
+      - "cyclonedx-json@1.5=$document"
 checksum:
   name_template: checksums.txt
 release:

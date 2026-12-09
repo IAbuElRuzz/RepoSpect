@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Release trust foundation
+
+- Preserve pinned upstream schema/license bytes on Windows; fix the hosted CRLF digest regression.
+- Generate per-archive CycloneDX 1.5 SBOMs with digest-pinned Syft and verify every bundled file hash against the archive.
+- Compare binaries with two cold-cache builds of committed source. Disable automatic VCS embedding; retain injected release version and bind source identity through provenance.
+- Configure pinned GitHub OIDC provenance, strict publisher/workflow/tag/commit verification and real negative cases before draft creation. Actual signing and offline verification remain untested until an authorized tagged run; no signed-release claim.
+
 ### Release packaging
 
 - Include the inert demo, report schemas/licenses, linked guides and validation helpers in six-platform archives; retain the existing GoReleaser version and draft-release behavior.

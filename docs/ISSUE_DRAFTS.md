@@ -87,7 +87,7 @@ Labels: priority:P0, area:distribution. Milestone: v0.1. Epic: Distribution. Dep
 
 No binary release exists. Exercise existing pinned GoReleaser config, package demo/docs and record native target status.
 
-Evidence: .goreleaser.yaml; .github/workflows/package.yml; scripts/release_smoke.py; docs/INSTALLATION.md; docs/RELEASE_STRATEGY.md. Current state: Partially validated locally: six snapshot archives, checksums/links and macOS amd64 packaged smoke pass; hosted native matrix and manual installation trials pending.
+Evidence: .goreleaser.yaml; .github/workflows/package.yml; scripts/release_smoke.py; docs/INSTALLATION.md; docs/RELEASE_STRATEGY.md. Current state: Partial: six-target archives/checksums/links and local macOS amd64 plus hosted Linux amd64/macOS arm64/Windows amd64 smoke pass; manual installation and remaining native targets pending.
 
 Acceptance criteria:
 
@@ -107,7 +107,7 @@ Labels: priority:P0, area:distribution. Milestone: v0.1. Epic: Distribution. Dep
 
 Checksums alone do not authenticate releases. Add verified signing/provenance/SBOM pipeline and offline verification instructions; compare clean builds.
 
-Evidence: .goreleaser.yaml; .github/workflows/release.yml. Current state: Checksums configured; trust evidence absent.
+Evidence: .goreleaser.yaml; .github/workflows/release.yml. Current state: Partial: release SBOMs and six-target cold-cache binary comparisons validated locally; pinned signing/verifier pipeline configured; real tagged signature and offline tests pending.
 
 Acceptance criteria:
 
@@ -117,7 +117,7 @@ Acceptance criteria:
 
 Validation: Isolated draft pipeline and independent artifact verification; human security review.
 
-Success measure: Every published asset verifiable against declared identity. Risk: Incorrect issuer policy or secret exposure. Estimate: 4–8 days (Low: signing owner and trust root undecided).
+Success measure: Every published asset verifiable against declared identity. Risk: Incorrect issuer policy or secret exposure. Estimate: 4–8 days (Medium for configured GitHub OIDC identity; first tagged run and independent review pending).
 
 Definition of done: Acceptance criteria demonstrated; focused tests and relevant security/installation checks pass; limits and user documentation updated; reviewer records evidence. Code existence alone is insufficient.
 

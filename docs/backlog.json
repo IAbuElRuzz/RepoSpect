@@ -165,7 +165,7 @@
       "user_problem": "No binary release exists",
       "user_segment": "Individual developers",
       "proposed_solution": "Exercise existing pinned GoReleaser config, package demo/docs and record native target status",
-      "current_implementation_status": "Partially validated locally: six snapshot archives, checksums/links and macOS amd64 packaged smoke pass; hosted native matrix and manual installation trials pending",
+      "current_implementation_status": "Partial: six-target archives/checksums/links and local macOS amd64 plus hosted Linux amd64/macOS arm64/Windows amd64 smoke pass; manual installation and remaining native targets pending",
       "evidence": [
         ".goreleaser.yaml; .github/workflows/package.yml; scripts/release_smoke.py; docs/INSTALLATION.md; docs/RELEASE_STRATEGY.md"
       ],
@@ -199,7 +199,7 @@
       "issue_status": "local draft; not published",
       "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication",
       "execution_status": "partial-local-validation",
-      "execution_validation": "GoReleaser v2.8.2 check and six-target snapshot passed; SHA-256, packaged links and native darwin/amd64 demo/exits/config passed; four Python regressions passed. Hosted workflow configured, not run; other native targets experimental; no release published."
+      "execution_validation": "All six test/package jobs passed at 342592d in hosted run 48252688812 after preserving pinned vendor bytes on Windows. Local native macOS amd64 also passed. Other native ARM targets, manual installation/upgrade and release publication remain unvalidated."
     },
     {
       "id": "RS-P06",
@@ -208,14 +208,14 @@
       "user_problem": "Checksums alone do not authenticate releases",
       "user_segment": "All users",
       "proposed_solution": "Add verified signing/provenance/SBOM pipeline and offline verification instructions; compare clean builds",
-      "current_implementation_status": "Checksums configured; trust evidence absent",
+      "current_implementation_status": "Partial: release SBOMs and six-target cold-cache binary comparisons validated locally; pinned signing/verifier pipeline configured; real tagged signature and offline tests pending",
       "evidence": [
-        ".goreleaser.yaml; .github/workflows/release.yml"
+        ".goreleaser.yaml; .github/workflows/release.yml; scripts/verify_release.py; scripts/reproduce_release.py; docs/RELEASE_VERIFICATION.md"
       ],
       "expected_adoption_impact": "High: installer confidence",
       "expected_security_impact": "High: release-origin assurance",
       "estimated_effort": "4\u20138 days",
-      "estimate_confidence": "Low: signing owner and trust root undecided",
+      "estimate_confidence": "Medium for configured GitHub OIDC identity; first tagged run and independent review pending",
       "dependencies": [
         "RS-P05"
       ],
@@ -237,7 +237,9 @@
       ],
       "milestone": "v0.1",
       "issue_status": "local draft; not published",
-      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication"
+      "duplicate_check": "2026-12-08: all-state RepoSpect issues and PR collections empty; recheck before publication",
+      "execution_status": "partial-local-validation",
+      "execution_validation": "Six Syft CycloneDX 1.5 SBOMs passed offline schema and complete file-digest checks. Six packaged binaries matched two cold-cache committed-source builds on one host. Ten Python regressions passed. Real signed-bundle tests and independent builders remain unverified."
     },
     {
       "id": "RS-P07",

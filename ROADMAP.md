@@ -2,7 +2,7 @@
 
 **Inspect before you execute.** Help developers and their coding agents review unfamiliar repository installation behavior locally, without executing inspected code.
 
-This roadmap is proposed for review, based on the 2026-12-08 assessment of b592501. No public release exists yet. Following user approval to continue, the first correctness/privacy batch (RS-P01–P03) and scan-report contract batch (RS-P04) have been implemented and locally validated; see [implementation status](docs/IMPLEMENTATION_STATUS.md). RS-P05 now has locally checked six-target archives and macOS amd64 packaged smoke; hosted native installation and artifact authentication remain gates. Dates remain conditional on engineering capacity and validation.
+This roadmap is proposed for review, based on the 2026-12-08 assessment of b592501. No public release exists yet. Following user approval to continue, the first correctness/privacy batch (RS-P01–P03) and scan-report contract batch (RS-P04) have been implemented and locally validated; see [implementation status](docs/IMPLEMENTATION_STATUS.md). RS-P05 now has locally checked six-target archives and macOS amd64 packaged smoke; hosted packaging smoke also passes on Linux amd64, macOS arm64 and Windows amd64. RS-P06 adds locally validated release inventories and repeat-build checks; real signed-release verification and user installation trials remain gates. Dates remain conditional on engineering capacity and validation.
 
 | Milestone | User outcome | Required evidence |
 | --- | --- | --- |

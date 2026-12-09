@@ -9,9 +9,12 @@ jobs:
     uses: ./.github/workflows/package.yml
   release:
     needs: validate-packages
+    if: github.repository == 'IAbuElRuzz/RepoSpect'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -21,9 +24,54 @@ jobs:
         with:
           go-version: '1.24.x'
           cache: false
-      - run: go test ./...
+      - run: go test -race ./...
+      - run: go vet ./...
       - run: go install github.com/goreleaser/goreleaser/v2@v2.8.2
+      - name: Install digest-pinned release SBOM tool
+        run: |
+          python3 -B scripts/install_syft.py "$RUNNER_TEMP/repospect-tools"
+          echo "$RUNNER_TEMP/repospect-tools" >> "$GITHUB_PATH"
       - run: goreleaser check
-      - run: goreleaser release --clean
+      - name: Build exact tagged archives without publishing
+        run: goreleaser release --clean --skip=publish
+      - run: python3 -B scripts/release_smoke.py
+      - run: go test ./internal/reporting -run TestReleaseSBOMContracts -count=1
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPOSPECT_RELEASE_SBOM_DIR: ${{ github.workspace }}/dist
+      - name: Compare all six binaries with two cold-cache builds
+        run: |
+          python3 -B scripts/reproduce_release.py --all
+          cd dist
+          sha256sum reproducibility.json >> checksums.txt
+      - name: Sign build provenance for final distribution bytes
+        id: provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/*.cdx.json
+            dist/checksums.txt
+            dist/reproducibility.json
+      - name: Verify publisher policy and negative cases before draft creation
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_COMMIT: ${{ github.sha }}
+          BUNDLE_PATH: ${{ steps.provenance.outputs.bundle-path }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp "$BUNDLE_PATH" dist/provenance.sigstore.json
+          gh attestation trusted-root > "$RUNNER_TEMP/trusted-root.jsonl"
+          python3 -B scripts/check_release_attestations.py \
+            --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT" \
+            --bundle dist/provenance.sigstore.json \
+            --trusted-root "$RUNNER_TEMP/trusted-root.jsonl"
+      - name: Create reviewed-assets draft only
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --draft --title "$RELEASE_TAG" --generate-notes \
+            dist/*.tar.gz dist/*.zip dist/*.cdx.json dist/checksums.txt \
+            dist/reproducibility.json dist/provenance.sigstore.json

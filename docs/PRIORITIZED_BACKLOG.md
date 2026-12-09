@@ -133,7 +133,7 @@ Acceptance criteria:
 - **User problem:** No binary release exists
 - **User segment:** Individual developers
 - **Proposed solution:** Exercise existing pinned GoReleaser config, package demo/docs and record native target status
-- **Current implementation status:** Partially validated locally: six snapshot archives, checksums/links and macOS amd64 packaged smoke pass; hosted native matrix and manual installation trials pending
+- **Current implementation status:** Partial: six-target archives/checksums/links and local macOS amd64 plus hosted Linux amd64/macOS arm64/Windows amd64 smoke pass; manual installation and remaining native targets pending
 - **Evidence:** .goreleaser.yaml; .github/workflows/package.yml; scripts/release_smoke.py; docs/INSTALLATION.md; docs/RELEASE_STRATEGY.md
 - **Expected adoption impact:** High: remove Go prerequisite
 - **Expected security impact:** Medium: reproducible install process
@@ -156,11 +156,11 @@ Acceptance criteria:
 - **User problem:** Checksums alone do not authenticate releases
 - **User segment:** All users
 - **Proposed solution:** Add verified signing/provenance/SBOM pipeline and offline verification instructions; compare clean builds
-- **Current implementation status:** Checksums configured; trust evidence absent
+- **Current implementation status:** Partial: release SBOMs and six-target cold-cache binary comparisons validated locally; pinned signing/verifier pipeline configured; real tagged signature and offline tests pending
 - **Evidence:** .goreleaser.yaml; .github/workflows/release.yml
 - **Expected adoption impact:** High: installer confidence
 - **Expected security impact:** High: release-origin assurance
-- **Estimate confidence:** Low: signing owner and trust root undecided
+- **Estimate confidence:** Medium for configured GitHub OIDC identity; first tagged run and independent review pending
 - **Technical dependencies:** M8
 - **Technical risk:** Incorrect issuer policy or secret exposure
 - **Validation strategy:** Isolated draft pipeline and independent artifact verification; human security review

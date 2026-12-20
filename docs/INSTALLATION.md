@@ -63,7 +63,7 @@ Use a new empty destination. Unsigned downloads may require organizational appro
 
 ## Understand the first result
 
-The included inert fixture contains **three files and seven findings** in the currently tested build, including an installation hook and credential/network indicators. It uses comments and string literals; never run its package hooks or scripts. `scan --offline` only inspects the files. A complete scan describes implemented coverage, not comprehensive language analysis or safety.
+The included inert fixture contains **three files and six findings** in the currently tested build, including an installation hook and credential/network indicators. It uses comments and string literals; never run its package hooks or scripts. `scan --offline` only inspects the files. A complete scan describes implemented coverage, not comprehensive language analysis or safety.
 
 Review each finding's location, confidence, impact and remediation. `./repospect trace testdata/suspicious` shows static relationships; inferred references do not establish runtime execution or credential dataflow. To inspect your own folder, replace `testdata/suspicious` with its path. Keep `--offline` for local-only behavior. Machine reports are available with `--format json`, `sarif` or `sbom`; see [report contracts](REPORT_CONTRACTS.md) and [limitations](LIMITATIONS.md).
 

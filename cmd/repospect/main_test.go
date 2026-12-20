@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	f "github.com/IAbuElRuzz/RepoSpect/pkg/findings"
 )
 
 func TestCLI(t *testing.T) {
@@ -69,5 +72,63 @@ func TestVersionMatchesReports(t *testing.T) {
 		if got != version {
 			t.Fatalf("%s version %v != %s", format, got, version)
 		}
+	}
+}
+
+func TestAllIndicatorsFlag(t *testing.T) {
+	count := func(args ...string) int {
+		var out, diagnostic bytes.Buffer
+		if code := run(context.Background(), append([]string{"scan", "../../testdata/suspicious", "--format", "json"}, args...), &out, &diagnostic); code != 0 {
+			t.Fatalf("code %d: %s", code, diagnostic.String())
+		}
+		var report struct {
+			Findings []struct {
+				RuleID string `json:"rule_id"`
+			} `json:"findings"`
+		}
+		if err := json.Unmarshal(out.Bytes(), &report); err != nil {
+			t.Fatal(err)
+		}
+		n := 0
+		for _, v := range report.Findings {
+			if v.RuleID == "RS006" {
+				n++
+			}
+		}
+		return n
+	}
+	if count() != 0 || count("--all-indicators") != 2 {
+		t.Fatalf("RS006 default=%d all=%d", count(), count("--all-indicators"))
+	}
+}
+
+func TestAcquisitionNotesMarkPartialCoverage(t *testing.T) {
+	report := f.Report{Complete: true}
+	recordAcquisitionNotes(&report, []string{"Skipped archive link or special file: link"})
+	if report.Complete {
+		t.Fatal("skipped archive entries must mark coverage partial")
+	}
+	m := report.Module("discovery")
+	if m.Status != "partial" || len(m.Issues) != 1 || m.Issues[0].Code != "acquisition_skipped" {
+		t.Fatalf("discovery module: %+v", m)
+	}
+}
+
+// --timeout bounds analysis; slow downloads have their own client bounds.
+func TestTimeoutExcludesAcquisition(t *testing.T) {
+	previous := fetchSnapshot
+	t.Cleanup(func() { fetchSnapshot = previous })
+	fetchSnapshot = func(ctx context.Context, _ string) (string, []string, func(), error) {
+		select {
+		case <-time.After(300 * time.Millisecond):
+		case <-ctx.Done():
+			return "", nil, nil, ctx.Err()
+		}
+		return "../../testdata/suspicious", nil, func() {}, nil
+	}
+	var out, diagnostic bytes.Buffer
+	code := run(context.Background(), []string{"scan", "https://github.com/example/repo", "--timeout", "100ms", "--format", "json"}, &out, &diagnostic)
+	if code != 0 {
+		t.Fatalf("code %d: %s", code, diagnostic.String())
 	}
 }

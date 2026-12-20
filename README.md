@@ -50,7 +50,7 @@ On Windows, build `bin/repospect.exe`. Add `bin` to your `PATH` to invoke `repos
 A single suspicious line gives you limited context. RepoSpect Trace connects installation entry points with referenced files and the indicators found along them.
 
 <p align="center">
-  <img src="docs/assets/fixture-trace.svg" alt="Selected actual fixture results: three files, seven findings, and a static path from package.json through preinstall to install.js and bootstrap.sh. Download execution and credential indicators require review." width="100%" />
+  <img src="docs/assets/fixture-trace.svg" alt="Selected actual fixture results: three files, six findings, and a static path from package.json through preinstall to install.js and bootstrap.sh. Download execution and credential indicators require review." width="100%" />
 </p>
 
 *Selected output from the included inert fixture; labels are shortened for readability. The fixture contains strings and comments, not executable attack behavior. Inferred references do not establish calls or dataflow.*
@@ -105,7 +105,9 @@ repospect diff --base main --head HEAD --format json
 repospect scan https://github.com/org/project
 ```
 
-Remote retrieval uses a bounded archive download with no Git checkout, hooks, filters or submodule initialization. Local scans do not invoke Git; revision comparison uses Git archives under a controlled environment.
+Remote retrieval uses a bounded archive download with no Git checkout, hooks, filters or submodule initialization. Links, special files, oversized members and entries beyond the file/size budget are skipped and reported as incomplete coverage rather than aborting the scan; `--timeout` bounds analysis, not the download. Local scans do not invoke Git; revision comparison uses Git archives under a controlled environment.
+
+Network destination references (RS006) are still used for correlation but are not listed by default because nearly every repository contains URLs; add `--all-indicators` to list them. Each rule reports up to 25 occurrences per file; beyond that, coverage is marked incomplete.
 
 ## Use it in CI
 

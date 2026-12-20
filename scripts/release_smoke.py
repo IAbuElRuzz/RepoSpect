@@ -138,7 +138,7 @@ def run_native(files, system):
             raise ValueError('Packaged version was not injected')
         demo = ['scan', 'testdata/suspicious', '--offline']
         report = json.loads(run(demo + ['--format', 'json'], 0))
-        if report['files'] != 3 or len(report['findings']) != 7 or not report['complete'] or report['tool_version'] != version:
+        if report['files'] != 3 or len(report['findings']) != 6 or not report['complete'] or report['tool_version'] != version:
             raise ValueError('Packaged demo or tool metadata mismatch')
         run(demo + ['--fail-on', 'high'], 1)
         for fmt in ('sarif', 'sbom'):

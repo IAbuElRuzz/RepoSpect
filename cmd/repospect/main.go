@@ -23,6 +23,9 @@ import (
 
 var version = f.DevelopmentVersion
 
+// fetchSnapshot is replaceable in tests; production uses bounded GitHub archives.
+var fetchSnapshot = acquisition.Fetch
+
 func main() {
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
@@ -34,7 +37,7 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 		return 2
 	}
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
-		fmt.Fprintln(out, "RepoSpect — Inspect before you execute.\nUsage: repospect <scan|trace|deps|install-audit> [path] [flags]\n       repospect <infra|secrets|cicd|agents> scan [path] [flags]\nFlags: --format text|json|sarif|sbom|mermaid|dot --offline --no-color\n       --fail-on info|low|medium|high|critical --config FILE --timeout 30s --osv\nExit: 0 completed, 1 policy threshold, 2 error, 3 incomplete coverage\nAll scans are local and static. See docs/LIMITATIONS.md.")
+		fmt.Fprintln(out, "RepoSpect — Inspect before you execute.\nUsage: repospect <scan|trace|deps|install-audit> [path] [flags]\n       repospect <infra|secrets|cicd|agents> scan [path] [flags]\nFlags: --format text|json|sarif|sbom|mermaid|dot --offline --no-color\n       --fail-on info|low|medium|high|critical --config FILE --timeout 30s --osv --all-indicators\nExit: 0 completed, 1 policy threshold, 2 error, 3 incomplete coverage\nAll scans are local and static. See docs/LIMITATIONS.md.")
 		return 0
 	}
 	cmd := args[0]
@@ -74,6 +77,7 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 	timeout := flags.Duration("timeout", 30*time.Second, "scan timeout")
 	osv := flags.Bool("osv", false, "send package names and exact versions to OSV")
 	offline := flags.Bool("offline", false, "forbid network access")
+	allIndicators := flags.Bool("all-indicators", false, "also list low-signal indicators such as network destination references")
 	flags.Bool("no-color", true, "plain terminal output")
 	// Accept flags before or after a single path, without interpreting path contents as commands.
 	path := "."
@@ -125,10 +129,9 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 	if *timeout <= 0 {
 		return fail(errors.New("timeout must be positive"))
 	}
-	ctx, cancel := context.WithTimeout(ctx, *timeout)
-	defer cancel()
 	options := scanner.Defaults()
 	options.Category = category
+	options.AllIndicators = *allIndicators
 	if *config != "" {
 		handle, err := os.Open(*config)
 		if err != nil {
@@ -162,21 +165,28 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 		}
 		options.Suppress = c.Suppress
 	}
+	var acquisitionNotes []string
 	if strings.Contains(path, "://") {
 		if *offline {
 			return fail(errors.New("remote acquisition is forbidden in offline mode"))
 		}
-		snapshot, cleanup, err := acquisition.Fetch(ctx, path)
+		snapshot, notes, cleanup, err := fetchSnapshot(ctx, path)
 		if err != nil {
 			return fail(err)
 		}
 		defer cleanup()
 		path = snapshot
+		acquisitionNotes = notes
 	}
+	// --timeout bounds analysis. Acquisition has its own HTTP and size bounds,
+	// so a slow download of a large repository does not consume the scan budget.
+	ctx, cancel := context.WithTimeout(ctx, *timeout)
+	defer cancel()
 	report, err := (scanner.Engine{Options: options}).Scan(ctx, path)
 	if err != nil {
 		return fail(err)
 	}
+	recordAcquisitionNotes(&report, acquisitionNotes)
 	var enrichmentErr error
 	if *osv {
 		if *offline {
@@ -205,6 +215,16 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 		return 3
 	}
 	return 0
+}
+
+// recordAcquisitionNotes reports archive entries that were not materialized.
+func recordAcquisitionNotes(report *f.Report, notes []string) {
+	for _, note := range notes {
+		report.Issue("discovery", "partial", "acquisition_skipped", "", scanner.Safe(note))
+		if len(report.Limitations) < 70 {
+			report.Limitations = append(report.Limitations, scanner.Safe(note))
+		}
+	}
 }
 
 func diff(ctx context.Context, args []string, out, errOut io.Writer) int {

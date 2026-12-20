@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Signal quality and real-repository robustness
+
+- Report every occurrence of a rule in a file (one per line, up to 25 per rule per file; the cap marks coverage incomplete). Previously only the first occurrence was reported. Repeated identical lines receive an occurrence-suffixed fingerprint; first occurrences keep their fingerprint-v1 values.
+- Hide network destination references (RS006) by default; they still feed lifecycle correlation (RS200). `--all-indicators` lists them.
+- RS009 flags untrusted event interpolation only inside `run:`/`script:` contexts and not for numeric fields (`.number`, `.id`); privileged triggers and `write-all` are still flagged anywhere. Passing values through `env:` is the recommended mitigation and is no longer reported.
+- Remote GitHub snapshots skip links, special files, oversized members and entries beyond the file/expanded-size budget, reporting them as `acquisition_skipped` partial coverage instead of failing. The download is spooled to disk (256 MiB compressed cap) and is no longer charged to `--timeout`, which now bounds analysis only. Structurally hostile archives (traversal, absolute paths, `.git`, duplicates) still fail.
+- A literal prefilter skips regex evaluation on lines that cannot match, cutting a ~100 MiB scan from 41.5 s to 9.5 s on the test host with identical output. Lines containing non-ASCII bytes always run the full regex because `(?i)` uses Unicode case folding.
+
+The default fixture scan now reports six findings (was seven: the hidden RS006). Repositories with many URLs no longer become incomplete through the hidden rule's cap.
+
 ### Release trust foundation
 
 - Preserve pinned upstream schema/license bytes on Windows; fix the hosted CRLF digest regression.

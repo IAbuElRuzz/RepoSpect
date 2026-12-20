@@ -24,7 +24,13 @@ type Options struct {
 	MaxFiles, MaxDepth          int
 	Category                    string
 	Suppress                    map[string]string
+	// AllIndicators includes low-signal indicators (RS006) in output. They are
+	// always computed because correlation depends on them.
+	AllIndicators bool
 }
+
+// maxMatchesPerRuleFile bounds findings for one rule in one file.
+const maxMatchesPerRuleFile = 25
 
 func Defaults() Options {
 	return Options{MaxFileBytes: 2 << 20, MaxTotalBytes: 100 << 20, MaxFiles: 20000, MaxDepth: 40}
@@ -188,12 +194,19 @@ func (e Engine) Scan(ctx context.Context, root string) (f.Report, error) {
 		sc := bufio.NewScanner(strings.NewReader(body))
 		sc.Buffer(make([]byte, 4096), int(o.MaxFileBytes)+1)
 		line := 0
-		matched := map[string]bool{}
+		matches := map[string]int{}
+		fingerprints := map[string]int{}
+		workflow := strings.HasPrefix(name, ".github/workflows/")
+		shellLines := map[int]bool{}
+		if workflow {
+			shellLines = workflowShellLines(body)
+		}
 		for sc.Scan() {
 			line++
 			s := sc.Text()
+			lower := strings.ToLower(s)
 			for _, rule := range Rules {
-				if matched[rule.ID] {
+				if matches[rule.ID] > maxMatchesPerRuleFile {
 					continue
 				}
 				if o.Category != "" && !categoryMatch(o.Category, rule.Category) {
@@ -205,17 +218,39 @@ func (e Engine) Scan(ctx context.Context, root string) (f.Report, error) {
 				if rule.ID == "RS010" && pinnedAction(s) {
 					continue
 				}
+				if rule.ID == "RS009" && !workflowRisk(s, shellLines[line]) {
+					continue
+				}
+				if !mayMatch(rule, s, lower) {
+					continue
+				}
 				match := rule.Pattern.FindStringIndex(s)
 				if match == nil {
 					continue
 				}
-				matched[rule.ID] = true
+				matches[rule.ID]++
+				if matches[rule.ID] > maxMatchesPerRuleFile {
+					if rule.ID == "RS006" && !o.AllIndicators {
+						continue // hidden; correlation needs only one occurrence
+					}
+					r.Issue("rules", "partial", "match_budget", Safe(name), "Per-file match limit reached for "+rule.ID+"; later occurrences not reported")
+					continue
+				}
 				if reason := o.Suppress[rule.ID]; reason != "" {
 					r.Suppress(rule.ID, reason)
 					continue
 				}
 				r.Findings = append(r.Findings, f.Finding{ID: "RS-" + stable(rule.ID, name, fmt.Sprint(line)), RuleID: rule.ID, Severity: rule.Severity, Confidence: "medium", Category: rule.Category, Description: rule.Description, Evidence: []f.Evidence{{File: name, Line: line, Description: rule.Description, Column: match[0] + 1, EndLine: line, EndColumn: match[1] + 1, Kind: "lexical-match", Provenance: "repospect/RE2"}}, Impact: rule.Impact, Remediation: rule.Remediation, Source: "repospect/static"})
-				f.Identify(&r.Findings[len(r.Findings)-1], s)
+				finding := &r.Findings[len(r.Findings)-1]
+				f.Identify(finding, s)
+				// Identical lines share semantic identity; later repeats get an
+				// occurrence suffix so the first keeps its fingerprint-v1 value.
+				if n := fingerprints[finding.Fingerprint]; n > 0 {
+					fingerprints[finding.Fingerprint]++
+					finding.Fingerprint = f.Hash(finding.Fingerprint, "occurrence", fmt.Sprint(n))
+				} else {
+					fingerprints[finding.Fingerprint] = 1
+				}
 			}
 		}
 		if err := sc.Err(); err != nil {
@@ -228,6 +263,21 @@ func (e Engine) Scan(ctx context.Context, root string) (f.Report, error) {
 		correlate(&r, files, o)
 	} else {
 		r.Issue("trace", "partial", "graph_budget", "", "Cross-file correlation skipped above 500 files")
+	}
+	if !o.AllIndicators {
+		hidden := 0
+		kept := r.Findings[:0]
+		for _, finding := range r.Findings {
+			if finding.RuleID == "RS006" {
+				hidden++
+				continue
+			}
+			kept = append(kept, finding)
+		}
+		r.Findings = kept
+		if hidden > 0 {
+			r.Coverage = append(r.Coverage, fmt.Sprintf("%d network destination references (RS006) used for correlation but not listed; use --all-indicators", hidden))
+		}
 	}
 	// Findings annotate files. These edges are static observations, not dataflow claims.
 	for _, finding := range r.Findings {

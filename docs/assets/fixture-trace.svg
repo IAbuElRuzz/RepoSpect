@@ -7,7 +7,7 @@
 <text x="114" y="37" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="16" fill="#94a3b8">repospect / safe synthetic fixture</text>
 <text x="36" y="108" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="19" fill="#67e8f9" xml:space="preserve">$ repospect trace testdata/suspicious</text>
 <text x="36" y="138" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="19" fill="#e2e8f0" xml:space="preserve"></text>
-<text x="36" y="168" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="19" fill="#94a3b8" xml:space="preserve">3 files  ·  7 findings  ·  static analysis only</text>
+<text x="36" y="168" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="19" fill="#94a3b8" xml:space="preserve">3 files  ·  6 findings  ·  static analysis only</text>
 <text x="36" y="198" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="19" fill="#e2e8f0" xml:space="preserve"></text>
 <text x="36" y="228" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="19" fill="#e2e8f0" xml:space="preserve">package.json</text>
 <text x="36" y="258" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="19" fill="#67e8f9" xml:space="preserve">  └─ preinstall                         confirmed definition</text>

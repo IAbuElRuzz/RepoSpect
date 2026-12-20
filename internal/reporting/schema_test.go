@@ -179,7 +179,10 @@ func TestFingerprintCompatibilityWithLegacyFixture(t *testing.T) {
 	if err := json.Unmarshal(data, &legacy); err != nil {
 		t.Fatal(err)
 	}
-	current, err := (scanner.Engine{Options: scanner.Defaults()}).Scan(context.Background(), "../../testdata/suspicious")
+	// The legacy fixture predates hiding RS006 by default; compare the full set.
+	options := scanner.Defaults()
+	options.AllIndicators = true
+	current, err := (scanner.Engine{Options: options}).Scan(context.Background(), "../../testdata/suspicious")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,13 +190,27 @@ func TestFingerprintCompatibilityWithLegacyFixture(t *testing.T) {
 	for _, v := range legacy.Findings {
 		old[v.ID] = v.Fingerprint
 	}
-	if len(current.Findings) != len(old) {
-		t.Fatal("fixture finding set changed; review compatibility")
-	}
+	// Legacy findings must keep identical IDs and fingerprints. Reporting every
+	// occurrence per file (not only the first) adds exactly these occurrences.
+	added := map[string]bool{"RS006 scripts/install.js:6": true}
+	seen := map[string]bool{}
 	for _, v := range current.Findings {
-		if old[v.ID] != v.Fingerprint {
+		want, legacyFinding := old[v.ID]
+		if !legacyFinding {
+			key := fmt.Sprintf("%s %s:%d", v.RuleID, v.Evidence[0].File, v.Evidence[0].Line)
+			if !added[key] {
+				t.Fatalf("unexpected new fixture finding %s; review compatibility", key)
+			}
+			delete(added, key)
+			continue
+		}
+		if want != v.Fingerprint {
 			t.Fatal("fingerprint or occurrence identity drift requires explicit version decision")
 		}
+		seen[v.ID] = true
+	}
+	if len(seen) != len(old) || len(added) != 0 {
+		t.Fatalf("fixture finding set changed: %d/%d legacy findings, missing additions %v", len(seen), len(old), added)
 	}
 }
 

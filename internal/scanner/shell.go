@@ -206,6 +206,9 @@ func addShellCommands(r *f.Report, files map[string]string, scripts map[string]m
 	commands, err := parseShell(body)
 	if err != nil {
 		r.Issue("trace", "partial", "unresolved_shell", file, "Shell syntax is outside the supported simple-command subset")
+		unknown := from + "#unparsed"
+		r.Graph.Nodes = append(r.Graph.Nodes, f.Node{ID: unknown, Kind: "unresolved", Label: "Unparsed shell syntax"})
+		r.Graph.Edges = append(r.Graph.Edges, f.Edge{From: from, To: unknown, Kind: "executes", Relationship: "unknown", Evidence: f.Evidence{File: file, Line: start, Kind: "shell-syntax", Description: "Shell syntax outside the supported subset; what it runs was not traced"}})
 		return
 	}
 	r.Module("trace").Analyzed++

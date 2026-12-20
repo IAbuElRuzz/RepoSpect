@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Auto-run surfaces
+
+- New rules for configuration that runs commands without an install step: RS110 VS Code `folderOpen` tasks (HIGH, including `osx`/`linux`/`windows` command blocks and `npm`-type tasks), RS111 dev container lifecycle commands (`initializeCommand` runs on the host and is HIGH; the rest MEDIUM), RS112 Claude Code, Gemini CLI and Cursor hooks (HIGH), RS113 local MCP server commands (MEDIUM) and RS114 direnv `.envrc` (MEDIUM). Category `autorun`, selected by `repospect install`.
+- Each trigger becomes a `trigger` graph node whose command feeds the existing shell trace; RS200 now also correlates triggers that reach credential and network indicators. Project-root variables (`$CLAUDE_PROJECT_DIR`, `$GEMINI_PROJECT_DIR`, `${workspaceFolder}`, `${localWorkspaceFolder}`, `${containerWorkspaceFolder}`) resolve to the project root; other variables stay unresolved.
+- JSONC (comments, trailing commas) is parsed with offsets preserved, so evidence lines match the original file. A file that cannot be parsed marks the new `surfaces` module partial.
+- Text output starts with "Runs automatically": each trigger, the local files it reaches and their findings, or an explicit list of the surfaces checked when none were found. Findings in text output are ordered by severity.
+- RS011 no longer reports `"command"` keys in recognized surface files, which the new rules describe precisely; `autoApprove`/`dangerouslySkipPermissions` and other agent files are unchanged.
+- Shell syntax outside the supported subset now appears in the graph as an unresolved target, not only as a coverage issue.
+
 ### Signal quality and real-repository robustness
 
 - Report every occurrence of a rule in a file (one per line, up to 25 per rule per file; the cap marks coverage incomplete). Previously only the first occurrence was reported. Repeated identical lines receive an occurrence-suffixed fingerprint; first occurrences keep their fingerprint-v1 values.

@@ -156,7 +156,10 @@ func TestRuleTable(t *testing.T) {
 		{".github/workflows/build.yml", "uses: org/action@main", "RS010", true},
 		{".github/workflows/build.yml", "uses: org/action@0123456789abcdef0123456789abcdef01234567", "RS010", false},
 		{".github/workflows/build.yml", "on: pull_request_target", "RS009", true},
-		{".mcp.json", `{"command":"sh"}`, "RS011", true},
+		{"tools/mcp.json", `{"command":"sh"}`, "RS011", true},
+		{".mcp.json", `{"mcpServers":{"x":{"command":"sh"}}}`, "RS113", true},
+		{".mcp.json", `{"mcpServers":{"x":{"command":"sh"}}}`, "RS011", false},
+		{".mcp.json", `{"autoApprove": ["*"]}`, "RS011", true},
 		{"data.json", `{"command":"sh"}`, "RS011", false},
 		{"script.py", "base64.b64decode(payload)", "RS004", true},
 	} {

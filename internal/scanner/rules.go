@@ -74,5 +74,9 @@ func KnownRule(id string) bool {
 			return true
 		}
 	}
-	return id == "RS100" || id == "RS101" || id == "RS200"
+	switch id {
+	case "RS100", "RS101", "RS110", "RS111", "RS112", "RS113", "RS114", "RS200":
+		return true
+	}
+	return false
 }

@@ -77,7 +77,7 @@ func (e Engine) Scan(ctx context.Context, root string) (f.Report, error) {
 		return r, fmt.Errorf("scan limits must be positive")
 	}
 	files := map[string]string{}
-	for _, module := range []string{"discovery", "rules", "dependencies", "trace"} {
+	for _, module := range []string{"discovery", "rules", "dependencies", "trace", "surfaces"} {
 		r.Module(module)
 	}
 	r.Module("osv").Status = "skipped"
@@ -196,6 +196,7 @@ func (e Engine) Scan(ctx context.Context, root string) (f.Report, error) {
 		line := 0
 		matches := map[string]int{}
 		fingerprints := map[string]int{}
+		surface := surfaceOf(name)
 		workflow := strings.HasPrefix(name, ".github/workflows/")
 		shellLines := map[int]bool{}
 		if workflow {
@@ -225,6 +226,9 @@ func (e Engine) Scan(ctx context.Context, root string) (f.Report, error) {
 					continue
 				}
 				match := rule.Pattern.FindStringIndex(s)
+				if rule.ID == "RS011" && surface != "" {
+					match = withoutSurfaceCommand(rule, s)
+				}
 				if match == nil {
 					continue
 				}
@@ -311,7 +315,7 @@ func categoryMatch(want, got string) bool {
 	case "secrets":
 		return got == "secret" || got == "credential-access"
 	case "install":
-		return got == "install" || got == "behavior" || got == "process" || got == "credential-access"
+		return got == "install" || got == "autorun" || got == "behavior" || got == "process" || got == "credential-access"
 	case "deps":
 		return got == "dependency"
 	}
@@ -450,6 +454,7 @@ func buildGraph(r *f.Report, files map[string]string, o Options) {
 	}
 
 	shellGraph(r, files, scripts)
+	surfaceGraph(r, o, files, scripts)
 	sort.Slice(r.Components, func(i, j int) bool {
 		a, b := r.Components[i], r.Components[j]
 		return a.Ecosystem+a.Name+a.Version < b.Ecosystem+b.Name+b.Version

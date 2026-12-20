@@ -34,3 +34,12 @@ func TestRedactText(t *testing.T) {
 		t.Fatal("benign metadata changed")
 	}
 }
+
+func TestUnsupportedSurfacesRedacted(t *testing.T) {
+	secret := "ghp_" + strings.Repeat("b", 36)
+	r := Report{SurfacesUnsupported: []UnsupportedSurface{{File: ".husky/" + secret, Surface: "git hooks (husky)", Description: "d"}}}
+	out := r.Redacted()
+	if strings.Contains(out.SurfacesUnsupported[0].File, secret) || !strings.Contains(r.SurfacesUnsupported[0].File, secret) {
+		t.Fatalf("redaction must apply to an independent copy: %q", out.SurfacesUnsupported[0].File)
+	}
+}

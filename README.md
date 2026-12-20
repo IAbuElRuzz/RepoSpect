@@ -36,8 +36,11 @@ Requires **Go 1.24+**. Build from the repository root:
 ```sh
 go build -trimpath -o bin/repospect ./cmd/repospect
 
-# Inspect a local repository without network requests.
-./bin/repospect scan /path/to/repository --offline
+# See what a local repository would run automatically, without network requests.
+./bin/repospect check /path/to/repository --offline
+
+# Check a public GitHub repository before cloning or opening it.
+./bin/repospect check https://github.com/org/project
 
 # Explore the harmless fixture included in this project.
 ./bin/repospect trace testdata/suspicious
@@ -85,7 +88,7 @@ Runs automatically (6 triggers; when the tool and its trust settings allow):
 | RS113 | Local (stdio) MCP server commands; URL servers are not reported | `.mcp.json`, `.vscode/mcp.json`, `.cursor/mcp.json`, `mcpServers` in `.gemini/settings.json` |
 | RS114 | direnv shell code | `.envrc` |
 
-JSONC comments and trailing commas are accepted. `$CLAUDE_PROJECT_DIR`, `$GEMINI_PROJECT_DIR`, `${workspaceFolder}`, `${localWorkspaceFolder}` and `${containerWorkspaceFolder}` resolve to the project root; any other variable, pipe or unsupported shell syntax is shown as not resolved and marks coverage incomplete. A trigger runs only when its tool and that tool's trust settings allow it; RepoSpect reports what is configured, not what has run. An empty result means nothing was found in the surfaces above, not that nothing in the repository can run. Other tools (for example git hook managers, Codex and JetBrains run configurations) are not analyzed yet.
+JSONC comments and trailing commas are accepted. `$CLAUDE_PROJECT_DIR`, `$GEMINI_PROJECT_DIR`, `${workspaceFolder}`, `${localWorkspaceFolder}` and `${containerWorkspaceFolder}` resolve to the project root; any other variable, pipe or unsupported shell syntax is shown as not resolved and marks coverage incomplete. A trigger runs only when its tool and that tool's trust settings allow it; RepoSpect reports what is configured, not what has run. An empty result means nothing was found in the surfaces above, not that nothing in the repository can run. Files from auto-run tools that RepoSpect does not model yet are listed under "Not analyzed" and in the JSON `surfaces_unsupported` field, and mark coverage incomplete: husky, lefthook and pre-commit git hooks, Codex project configuration (`.codex/`), and dev container builds (Dockerfile, compose or local features). Other tools, such as JetBrains run configurations, are not recognized at all yet.
 
 ## What works today
 
@@ -107,8 +110,8 @@ JSONC comments and trailing commas are accepted. `$CLAUDE_PROJECT_DIR`, `$GEMINI
 ## Choose your inspection
 
 ```sh
-# Repository and installation behavior
-repospect scan .
+# Repository and installation behavior (check and scan are the same analysis)
+repospect check .
 repospect install-audit .
 
 # Focused checks

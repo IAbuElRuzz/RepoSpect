@@ -76,6 +76,8 @@ func (e Engine) Scan(ctx context.Context, root string) (f.Report, error) {
 	if o.MaxFileBytes <= 0 || o.MaxTotalBytes <= 0 || o.MaxFiles <= 0 || o.MaxDepth <= 0 {
 		return r, fmt.Errorf("scan limits must be positive")
 	}
+	r.SurfacesConsidered = append([]string(nil), SupportedSurfaces...)
+	r.SurfacesUnsupported = []f.UnsupportedSurface{}
 	files := map[string]string{}
 	for _, module := range []string{"discovery", "rules", "dependencies", "trace", "surfaces"} {
 		r.Module(module)

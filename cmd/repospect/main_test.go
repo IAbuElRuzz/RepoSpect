@@ -132,3 +132,20 @@ func TestTimeoutExcludesAcquisition(t *testing.T) {
 		t.Fatalf("code %d: %s", code, diagnostic.String())
 	}
 }
+
+// check is the primary verb: identical analysis to scan, documented first.
+func TestCheckCommand(t *testing.T) {
+	var checkOut, scanOut, diagnostic bytes.Buffer
+	if code := run(context.Background(), []string{"check", "../../testdata/suspicious", "--format", "json"}, &checkOut, &diagnostic); code != 0 {
+		t.Fatalf("check exit %d: %s", code, diagnostic.String())
+	}
+	run(context.Background(), []string{"scan", "../../testdata/suspicious", "--format", "json"}, &scanOut, &diagnostic)
+	if !bytes.Equal(checkOut.Bytes(), scanOut.Bytes()) {
+		t.Fatal("check and scan reports differ")
+	}
+	var help bytes.Buffer
+	run(context.Background(), []string{"--help"}, &help, &diagnostic)
+	if !strings.Contains(help.String(), "Usage: repospect check [path|github-url] [flags]") {
+		t.Fatalf("help does not lead with check:\n%s", help.String())
+	}
+}

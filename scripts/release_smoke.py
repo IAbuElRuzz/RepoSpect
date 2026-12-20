@@ -24,8 +24,9 @@ REQUIRED = {'LICENSE', 'README.md', 'SECURITY.md', 'CHANGELOG.md', 'ROADMAP.md',
             'docs/assets/repospect-hero.png', 'docs/assets/fixture-trace.svg',
             'testdata/suspicious/package.json', 'testdata/suspicious/scripts/install.js',
             'testdata/suspicious/scripts/bootstrap.sh', 'schemas/README.md',
-            'schemas/report-1.2.schema.json', 'schemas/vendor/SARIF-LICENSE.md',
-            'scripts/release_smoke.py', 'testdata/reports/report-1.1.json'}
+            'schemas/report-1.2.schema.json', 'schemas/report-1.3.schema.json', 'schemas/vendor/SARIF-LICENSE.md',
+            'scripts/release_smoke.py', 'testdata/reports/report-1.1.json',
+            'testdata/reports/report-1.2.json'}
 
 
 def verify_digest(path, expected):

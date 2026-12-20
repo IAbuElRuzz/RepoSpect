@@ -86,3 +86,10 @@ func TestUnparsedTriggerCommandIsShownAsUnresolved(t *testing.T) {
 		t.Fatalf("unparsed command not marked unresolved:\n%s", out)
 	}
 }
+
+func TestTextNamesUnsupportedSurfaces(t *testing.T) {
+	out := scanText(t, map[string]string{".husky/pre-commit": "npx lint-staged\n"})
+	if !strings.Contains(out, "Not analyzed (unsupported auto-run files):\n  .husky/pre-commit  git hooks (husky)") {
+		t.Fatalf("unsupported surface not shown:\n%s", out)
+	}
+}

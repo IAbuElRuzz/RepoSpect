@@ -27,6 +27,7 @@ func pinnedSchema(t *testing.T, name string) *jsonschema.Schema {
 	files := map[string]string{
 		"https://repospect.invalid/schemas/report-1.1.schema.json":                                   "report-1.1.schema.json",
 		"https://repospect.invalid/schemas/report-1.2.schema.json":                                   "report-1.2.schema.json",
+		"https://repospect.invalid/schemas/report-1.3.schema.json":                                   "report-1.3.schema.json",
 		"https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json": "vendor/sarif-2.1.0.json",
 		"http://cyclonedx.org/schema/bom-1.5.schema.json":                                            "vendor/bom-1.5.schema.json",
 		"http://cyclonedx.org/schema/spdx.schema.json":                                               "vendor/spdx.schema.json",
@@ -77,7 +78,7 @@ func TestPinnedSchemaDigests(t *testing.T) {
 }
 
 func TestReportSchemaContracts(t *testing.T) {
-	schemas := map[string]*jsonschema.Schema{"json": pinnedSchema(t, "report-1.2.schema.json"), "sarif": pinnedSchema(t, "vendor/sarif-2.1.0.json"), "sbom": pinnedSchema(t, "vendor/bom-1.5.schema.json")}
+	schemas := map[string]*jsonschema.Schema{"json": pinnedSchema(t, "report-1.3.schema.json"), "sarif": pinnedSchema(t, "vendor/sarif-2.1.0.json"), "sbom": pinnedSchema(t, "vendor/bom-1.5.schema.json")}
 	secret := "ghp_" + strings.Repeat("a", 36)
 	cases := map[string]map[string]string{
 		"empty":               {},
@@ -133,6 +134,7 @@ func TestReportSchemaContracts(t *testing.T) {
 func TestSchemaRejectsInvalidContracts(t *testing.T) {
 	for _, tc := range []struct{ name, body string }{
 		{"report-1.2.schema.json", `{"schema_version":"9"}`},
+		{"report-1.3.schema.json", `{"schema_version":"1.2"}`},
 		{"vendor/sarif-2.1.0.json", `{"version":"2.1.0","runs":[{"results":[]}]}`},
 		{"vendor/bom-1.5.schema.json", `{"bomFormat":"CycloneDX","specVersion":"1.5","components":[{"type":"library"}]}`},
 	} {
@@ -167,6 +169,25 @@ func TestLegacyReportSchema(t *testing.T) {
 	}
 	if legacy.FingerprintVersion != "" {
 		t.Fatal("missing legacy algorithm marker must be explicitly handled")
+	}
+}
+
+// The retained 1.2 report was produced by the release-candidate binary before
+// scoped surface coverage; it must keep validating against its own contract only.
+func TestRetained12ReportSchema(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/reports/report-1.2.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var value any
+	if err := json.Unmarshal(data, &value); err != nil {
+		t.Fatal(err)
+	}
+	if err := pinnedSchema(t, "report-1.2.schema.json").Validate(value); err != nil {
+		t.Fatal(err)
+	}
+	if pinnedSchema(t, "report-1.3.schema.json").Validate(value) == nil {
+		t.Fatal("versioned contracts conflated")
 	}
 }
 
@@ -223,13 +244,15 @@ func TestJSONContractRejectsInvalidFields(t *testing.T) {
 	if err := Write(&out, r, "json"); err != nil {
 		t.Fatal(err)
 	}
-	schema := pinnedSchema(t, "report-1.2.schema.json")
+	schema := pinnedSchema(t, "report-1.3.schema.json")
 	for _, mutate := range []func(map[string]any){
 		func(d map[string]any) { d["fingerprint_version"] = "2" },
 		func(d map[string]any) { d["tool_version"] = "" },
 		func(d map[string]any) { d["modules"].([]any)[0].(map[string]any)["status"] = "safe" },
 		func(d map[string]any) { d["findings"].([]any)[0].(map[string]any)["evidence"] = []any{} },
 		func(d map[string]any) { d["extra_field"] = true },
+		func(d map[string]any) { delete(d, "surfaces_considered") },
+		func(d map[string]any) { d["surfaces_unsupported"] = []any{map[string]any{"file": "x"}} },
 	} {
 		var d map[string]any
 		if err := json.Unmarshal(out.Bytes(), &d); err != nil {

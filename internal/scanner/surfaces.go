@@ -1,6 +1,7 @@
 package scanner
 
 import (
+	"encoding/json"
 	"fmt"
 	"path"
 	"regexp"
@@ -338,7 +339,13 @@ func surfaceGraph(r *f.Report, o Options, files map[string]string, scripts map[s
 	for _, name := range names {
 		kind := surfaceOf(name)
 		if kind == "" {
+			if surface, desc := unsupportedSurface(name); surface != "" {
+				recordUnsupported(r, name, surface, desc)
+			}
 			continue
+		}
+		if kind == surfaceDevcontainer && devcontainerBuild(files[name]) {
+			recordUnsupported(r, name, "dev container build", "Dockerfile, compose or local feature steps run while the container is built; they are not traced")
 		}
 		r.Module("surfaces").Inputs++
 		triggers, err := surfaceTriggers(kind, files[name])
@@ -401,4 +408,49 @@ func displayName(s string) string {
 		s = string(r[:63]) + "…"
 	}
 	return s
+}
+
+// unsupportedSurface recognizes auto-run-capable files whose commands are not
+// analyzed yet. Their presence makes coverage partial instead of complete.
+func unsupportedSurface(name string) (surface, description string) {
+	base, dir := path.Base(name), path.Base(path.Dir(name))
+	switch {
+	case dir == ".husky" && !strings.HasPrefix(base, "_") && !strings.HasPrefix(base, "."):
+		return "git hooks (husky)", "Husky git hook runs on git operations once installation sets core.hooksPath"
+	case base == "lefthook.yml" || base == ".lefthook.yml" || base == "lefthook.yaml" || base == ".lefthook.yaml" || base == "lefthook-local.yml":
+		return "git hooks (lefthook)", "Lefthook commands run on git operations once hooks are installed"
+	case base == ".pre-commit-config.yaml":
+		return "git hooks (pre-commit)", "pre-commit hooks run on git operations after pre-commit install"
+	case dir == ".codex":
+		return "Codex configuration", "Codex project configuration can start commands such as MCP servers"
+	}
+	return "", ""
+}
+
+// devcontainerBuild reports build steps that run repository content while the
+// container is built: a Dockerfile, compose services, or local features.
+func devcontainerBuild(body string) bool {
+	var top map[string]json.RawMessage
+	if json.Unmarshal([]byte(stripJSONC(body)), &top) != nil {
+		return false
+	}
+	for _, key := range []string{"build", "dockerFile", "dockerfile", "dockerComposeFile"} {
+		if _, ok := top[key]; ok {
+			return true
+		}
+	}
+	var features map[string]json.RawMessage
+	if json.Unmarshal(top["features"], &features) == nil {
+		for id := range features {
+			if strings.HasPrefix(id, "./") || strings.HasPrefix(id, "../") {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func recordUnsupported(r *f.Report, name, surface, description string) {
+	r.SurfacesUnsupported = append(r.SurfacesUnsupported, f.UnsupportedSurface{File: Safe(name), Surface: surface, Description: description})
+	r.Issue("surfaces", "partial", "unsupported_surface", Safe(name), "Auto-run file not analyzed ("+surface+"): "+description)
 }

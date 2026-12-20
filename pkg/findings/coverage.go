@@ -105,6 +105,7 @@ func (r *Report) Normalize() {
 		}
 	}
 	sort.Slice(r.Findings, func(i, j int) bool { return r.Findings[i].ID < r.Findings[j].ID })
+	sort.Slice(r.SurfacesUnsupported, func(i, j int) bool { return r.SurfacesUnsupported[i].File < r.SurfacesUnsupported[j].File })
 	sort.Slice(r.Suppressions, func(i, j int) bool { return r.Suppressions[i].RuleID < r.Suppressions[j].RuleID })
 	sort.Slice(r.Modules, func(i, j int) bool { return r.Modules[i].Module < r.Modules[j].Module })
 	r.Risk = 0

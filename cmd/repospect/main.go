@@ -37,7 +37,7 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 		return 2
 	}
 	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
-		fmt.Fprintln(out, "RepoSpect — Inspect before you execute.\nUsage: repospect <scan|trace|deps|install-audit> [path] [flags]\n       repospect <infra|secrets|cicd|agents> scan [path] [flags]\nFlags: --format text|json|sarif|sbom|mermaid|dot --offline --no-color\n       --fail-on info|low|medium|high|critical --config FILE --timeout 30s --osv --all-indicators\nExit: 0 completed, 1 policy threshold, 2 error, 3 incomplete coverage\nAll scans are local and static. See docs/LIMITATIONS.md.")
+		fmt.Fprintln(out, "RepoSpect — Inspect before you execute.\nUsage: repospect check [path|github-url] [flags]   what runs automatically, and what it reaches\n       repospect <scan|trace|deps|install-audit> [path] [flags]\n       repospect <infra|secrets|cicd|agents> scan [path] [flags]\nFlags: --format text|json|sarif|sbom|mermaid|dot --offline --no-color\n       --fail-on info|low|medium|high|critical --config FILE --timeout 30s --osv --all-indicators\nExit: 0 completed, 1 policy threshold, 2 error, 3 incomplete coverage\nAll scans are local and static. See docs/LIMITATIONS.md.")
 		return 0
 	}
 	cmd := args[0]
@@ -48,7 +48,7 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 	}
 	category := ""
 	switch cmd {
-	case "scan", "trace":
+	case "check", "scan", "trace":
 	case "deps":
 		category = "deps"
 	case "install-audit":

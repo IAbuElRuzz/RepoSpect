@@ -87,6 +87,15 @@ func writeAutorun(w io.Writer, r f.Report) {
 		sort.Strings(e.targets)
 		entries = append(entries, e)
 	}
+	defer func() {
+		if len(r.SurfacesUnsupported) == 0 {
+			return
+		}
+		fmt.Fprintln(w, "\nNot analyzed (unsupported auto-run files):")
+		for _, u := range r.SurfacesUnsupported {
+			fmt.Fprintf(w, "  %s  %s\n", scanner.Safe(u.File), scanner.Safe(u.Surface))
+		}
+	}()
 	if len(entries) == 0 {
 		fmt.Fprintf(w, "\nRuns automatically: nothing found in supported surfaces (%s)\n", strings.Join(scanner.SupportedSurfaces, ", "))
 		return

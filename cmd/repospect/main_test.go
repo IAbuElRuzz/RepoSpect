@@ -7,6 +7,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
+
+	f "github.com/IAbuElRuzz/RepoSpect/pkg/findings"
 )
 
 func TestCLI(t *testing.T) {
@@ -69,5 +72,80 @@ func TestVersionMatchesReports(t *testing.T) {
 		if got != version {
 			t.Fatalf("%s version %v != %s", format, got, version)
 		}
+	}
+}
+
+func TestAllIndicatorsFlag(t *testing.T) {
+	count := func(args ...string) int {
+		var out, diagnostic bytes.Buffer
+		if code := run(context.Background(), append([]string{"scan", "../../testdata/suspicious", "--format", "json"}, args...), &out, &diagnostic); code != 0 {
+			t.Fatalf("code %d: %s", code, diagnostic.String())
+		}
+		var report struct {
+			Findings []struct {
+				RuleID string `json:"rule_id"`
+			} `json:"findings"`
+		}
+		if err := json.Unmarshal(out.Bytes(), &report); err != nil {
+			t.Fatal(err)
+		}
+		n := 0
+		for _, v := range report.Findings {
+			if v.RuleID == "RS006" {
+				n++
+			}
+		}
+		return n
+	}
+	if count() != 0 || count("--all-indicators") != 2 {
+		t.Fatalf("RS006 default=%d all=%d", count(), count("--all-indicators"))
+	}
+}
+
+func TestAcquisitionNotesMarkPartialCoverage(t *testing.T) {
+	report := f.Report{Complete: true}
+	recordAcquisitionNotes(&report, []string{"Skipped archive link or special file: link"})
+	if report.Complete {
+		t.Fatal("skipped archive entries must mark coverage partial")
+	}
+	m := report.Module("discovery")
+	if m.Status != "partial" || len(m.Issues) != 1 || m.Issues[0].Code != "acquisition_skipped" {
+		t.Fatalf("discovery module: %+v", m)
+	}
+}
+
+// --timeout bounds analysis; slow downloads have their own client bounds.
+func TestTimeoutExcludesAcquisition(t *testing.T) {
+	previous := fetchSnapshot
+	t.Cleanup(func() { fetchSnapshot = previous })
+	fetchSnapshot = func(ctx context.Context, _ string) (string, []string, func(), error) {
+		select {
+		case <-time.After(300 * time.Millisecond):
+		case <-ctx.Done():
+			return "", nil, nil, ctx.Err()
+		}
+		return "../../testdata/suspicious", nil, func() {}, nil
+	}
+	var out, diagnostic bytes.Buffer
+	code := run(context.Background(), []string{"scan", "https://github.com/example/repo", "--timeout", "100ms", "--format", "json"}, &out, &diagnostic)
+	if code != 0 {
+		t.Fatalf("code %d: %s", code, diagnostic.String())
+	}
+}
+
+// check is the primary verb: identical analysis to scan, documented first.
+func TestCheckCommand(t *testing.T) {
+	var checkOut, scanOut, diagnostic bytes.Buffer
+	if code := run(context.Background(), []string{"check", "../../testdata/suspicious", "--format", "json"}, &checkOut, &diagnostic); code != 0 {
+		t.Fatalf("check exit %d: %s", code, diagnostic.String())
+	}
+	run(context.Background(), []string{"scan", "../../testdata/suspicious", "--format", "json"}, &scanOut, &diagnostic)
+	if !bytes.Equal(checkOut.Bytes(), scanOut.Bytes()) {
+		t.Fatal("check and scan reports differ")
+	}
+	var help bytes.Buffer
+	run(context.Background(), []string{"--help"}, &help, &diagnostic)
+	if !strings.Contains(help.String(), "Usage: repospect check [path|github-url] [flags]") {
+		t.Fatalf("help does not lead with check:\n%s", help.String())
 	}
 }

@@ -156,7 +156,19 @@ func Write(w io.Writer, r f.Report, format string) (err error) {
 		return nil
 	case "text":
 		fmt.Fprintf(w, "RepoSpect — Inspect before you execute.\n%d files, %d findings; risk priority %d/100 (not a probability)\n", r.Files, len(r.Findings), r.Risk)
-		for _, v := range r.Findings {
+		writeAutorun(w, r)
+		ordered := append([]f.Finding(nil), r.Findings...)
+		sort.SliceStable(ordered, func(i, j int) bool {
+			a, b := ordered[i], ordered[j]
+			if f.Rank(a.Severity) != f.Rank(b.Severity) {
+				return f.Rank(a.Severity) > f.Rank(b.Severity)
+			}
+			if a.Evidence[0].File != b.Evidence[0].File {
+				return a.Evidence[0].File < b.Evidence[0].File
+			}
+			return a.Evidence[0].Line < b.Evidence[0].Line
+		})
+		for _, v := range ordered {
 			ev := v.Evidence[0]
 			fmt.Fprintf(w, "\n[%s] %s %s\n  %s:%d — %s\n  Remediation: %s\n", v.Severity, v.ID, v.RuleID, scanner.Safe(ev.File), ev.Line, v.Description, v.Remediation)
 		}

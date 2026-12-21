@@ -1,14 +1,53 @@
 package scanner
 
-import "regexp"
+import (
+	"regexp"
+	"strings"
+)
 
 type Rule struct {
 	ID, Severity, Category, Description, Impact, Remediation string
 	Pattern                                                  *regexp.Regexp
+	// Hints are lowercase literals; every match of Pattern contains at least
+	// one of them. They only skip regex evaluation and never decide a match.
+	Hints []string
 }
 
 func rule(id, severity, category, pattern, description, impact, remediation string) Rule {
-	return Rule{id, severity, category, description, impact, remediation, regexp.MustCompile(pattern)}
+	return Rule{id, severity, category, description, impact, remediation, regexp.MustCompile(pattern), ruleHints[id]}
+}
+
+var ruleHints = map[string][]string{
+	"RS001": {"curl", "wget", "iwr", "invoke-webrequest"},
+	"RS002": {".ssh", ".aws", ".kube", "gcloud", "169.254.169.254"},
+	"RS003": {"eval", "exec", "function"},
+	"RS004": {"base64", "b64decode", "fromcharcode"},
+	"RS005": {"child_process", "subprocess", "os.system", "execsync"},
+	"RS006": {"http"},
+	"RS007": {"privileged", "docker.sock", "hostpid", "sys_admin"},
+	"RS008": {"from", "user"},
+	"RS009": {"pull_request_target", "write-all", "github.event"},
+	"RS010": {"uses:"},
+	"RS011": {"ignore", "disable", "send", `"command"`, `"autoapprove"`, `"dangerouslyskippermissions"`},
+	"RS012": {"-----begin", "akia", "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_", "service_account"},
+	"RS013": {"crontab", "launchagents/", ".bashrc", ".zshrc", "systemctl"},
+}
+
+// mayMatch reports whether rule.Pattern could match line. lower must be
+// strings.ToLower(line). Non-ASCII lines bypass the prefilter because (?i)
+// uses Unicode case folding (for example U+017F folds to "s").
+func mayMatch(rule Rule, line, lower string) bool {
+	for i := 0; i < len(line); i++ {
+		if line[i] >= 0x80 {
+			return true
+		}
+	}
+	for _, hint := range rule.Hints {
+		if strings.Contains(lower, hint) {
+			return true
+		}
+	}
+	return false
 }
 
 // Rules deliberately describe indicators. Independent capabilities are not proof of maliciousness.
@@ -35,5 +74,9 @@ func KnownRule(id string) bool {
 			return true
 		}
 	}
-	return id == "RS100" || id == "RS101" || id == "RS200"
+	switch id {
+	case "RS100", "RS101", "RS110", "RS111", "RS112", "RS113", "RS114", "RS200":
+		return true
+	}
+	return false
 }

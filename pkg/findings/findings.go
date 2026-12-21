@@ -1,7 +1,7 @@
 package findings
 
 const (
-	SchemaVersion      = "1.2"
+	SchemaVersion      = "1.3"
 	FingerprintVersion = "1"
 	DevelopmentVersion = "0.1.0-dev"
 )
@@ -52,6 +52,13 @@ type Component struct {
 	Version   string `json:"version"`
 	Ecosystem string `json:"ecosystem"`
 }
+
+// UnsupportedSurface is an auto-run-capable file whose commands were not analyzed.
+type UnsupportedSurface struct {
+	File        string `json:"file"`
+	Surface     string `json:"surface"`
+	Description string `json:"description"`
+}
 type Report struct {
 	SchemaVersion      string           `json:"schema_version"`
 	ToolVersion        string           `json:"tool_version"`
@@ -61,12 +68,16 @@ type Report struct {
 	Components         []Component      `json:"components"`
 	Modules            []ModuleCoverage `json:"modules"`
 	Suppressions       []Suppression    `json:"suppressions,omitempty"`
-	Coverage           []string         `json:"coverage"`
-	Limitations        []string         `json:"limitations"`
-	Files              int              `json:"files"`
-	Bytes              int64            `json:"bytes"`
-	Risk               int              `json:"risk_score"`
-	Complete           bool             `json:"complete"`
+	// SurfacesConsidered names the auto-run trigger families analyzed;
+	// SurfacesUnsupported lists present files of families that are not.
+	SurfacesConsidered  []string             `json:"surfaces_considered"`
+	SurfacesUnsupported []UnsupportedSurface `json:"surfaces_unsupported"`
+	Coverage            []string             `json:"coverage"`
+	Limitations         []string             `json:"limitations"`
+	Files               int                  `json:"files"`
+	Bytes               int64                `json:"bytes"`
+	Risk                int                  `json:"risk_score"`
+	Complete            bool                 `json:"complete"`
 }
 
 func Rank(s string) int {

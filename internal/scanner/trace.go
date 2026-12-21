@@ -43,15 +43,18 @@ func correlate(r *f.Report, files map[string]string, o Options) {
 	}
 	// Bound expensive correlation independently of total byte limits.
 	outgoing := map[string][]string{}
+	defined := map[string]f.Evidence{}
 	for _, edge := range r.Graph.Edges {
 		outgoing[edge.From] = append(outgoing[edge.From], edge.To)
+		if edge.Kind == "defines" {
+			defined[edge.To] = edge.Evidence
+		}
 	}
 	for _, node := range r.Graph.Nodes {
-		if node.Kind != "script" {
-			continue
-		}
 		hook := node.ID[strings.LastIndex(node.ID, "#")+1:]
-		if hook != "preinstall" && hook != "install" && hook != "postinstall" && hook != "prepare" {
+		if node.Kind == "trigger" {
+			hook = ""
+		} else if node.Kind != "script" || (hook != "preinstall" && hook != "install" && hook != "postinstall" && hook != "prepare") {
 			continue
 		}
 		seen := map[string]bool{}
@@ -72,7 +75,10 @@ func correlate(r *f.Report, files map[string]string, o Options) {
 			}
 			queue = append(queue, outgoing[current]...)
 		}
-		if credentials && network {
+		if credentials && network && hook == "" {
+			ev := defined[node.ID]
+			addFinding(r, o, "RS200", "HIGH", "behavior", ev.File, ev.Line, "Auto-run trigger references files with credential and network indicators: "+node.Label, "Possible credential exposure along the trigger's parsed and inferred references; no dataflow or execution is proven", "Review the complete referenced chain before trusting the workspace")
+		} else if credentials && network {
 			file := node.ID[:strings.LastIndex(node.ID, "#")]
 			addFinding(r, o, "RS200", "HIGH", "behavior", file, jsonLine(files[file], hook), fmt.Sprintf("Lifecycle hook %s references files with credential and network indicators", hook), "Possible credential exposure along inferred file references; no dataflow or execution is proven", "Review the complete referenced chain before enabling installation scripts")
 		}

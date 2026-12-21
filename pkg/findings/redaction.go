@@ -86,6 +86,12 @@ func (r Report) Redacted() Report {
 		s := &r.Suppressions[i]
 		redactFields(&s.RuleID, &s.Reason)
 	}
+	r.SurfacesConsidered = redactList(r.SurfacesConsidered)
+	r.SurfacesUnsupported = slices.Clone(r.SurfacesUnsupported)
+	for i := range r.SurfacesUnsupported {
+		u := &r.SurfacesUnsupported[i]
+		redactFields(&u.File, &u.Surface, &u.Description)
+	}
 	r.Coverage = redactList(r.Coverage)
 	r.Limitations = redactList(r.Limitations)
 	return r

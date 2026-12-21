@@ -1,6 +1,6 @@
 # Pinned report schemas
 
-RepoSpect report contracts are project-owned Apache-2.0 files. `report-1.1.schema.json` describes the previous scanner output; `report-1.2.schema.json` describes current scan JSON with explicit tool/fingerprint versions. Their `repospect.invalid` IDs are identifiers, not network endpoints. See [contract compatibility](../docs/REPORT_CONTRACTS.md).
+RepoSpect report contracts are project-owned Apache-2.0 files. `report-1.1.schema.json` and `report-1.2.schema.json` describe previous scanner output; `report-1.3.schema.json` describes current scan JSON, which adds scoped auto-run surface coverage (`surfaces_considered`, `surfaces_unsupported`). Their `repospect.invalid` IDs are identifiers, not network endpoints. See [contract compatibility](../docs/REPORT_CONTRACTS.md).
 
 The `vendor/` files retain upstream licensing; they are not relicensed by the repository's Apache-2.0 license. They are used only by tests. No schema is downloaded while scanning or running contract validation.
 

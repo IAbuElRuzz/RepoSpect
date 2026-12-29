@@ -127,7 +127,7 @@ Labels: priority:P1, area:experience. Milestone: v0.1. Epic: Experience. Depende
 
 First users misread help and partial scans. Consistent command parsing/help, delimiter, stderr diagnostics and concise confidence/coverage summary.
 
-Evidence: cmd/repospect/main.go: run, diff; internal/reporting/report.go: Write; F11. Current state: Partial CLI.
+Evidence: cmd/repospect/main.go: run, diff; internal/reporting/report.go: Write; F11. Current state: Partial: `--` delimiter, flag ordering and command help fixed and locally tested; text review guidance and shell completions pending.
 
 Acceptance criteria:
 

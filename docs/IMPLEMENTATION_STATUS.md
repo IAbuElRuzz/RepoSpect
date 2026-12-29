@@ -1,5 +1,9 @@
 # Implementation status
 
+## 2026-12-29 — RS-P07 argument and help correctness
+
+Fixed the reproduced target-selection bug: paths after `--` are strictly positional. Help exits 0 on stdout without scanning. Regression tests cover delimiter, flag ordering, spaces/Unicode, missing values, unknown flags and help forms; `go vet` and `go test -race ./...` pass locally on macOS. Hosted validation is pending. P07 remains partial: text confidence/impact/review guidance and shell completions are not implemented.
+
 ## 2026-12-09 — Hosted packaging and RS-P06 release-trust foundation
 
 Hosted validation at 39ce9ce: [all six test/package jobs passed](https://github.com/IAbuElRuzz/RepoSpect/actions/runs/48270032950). The package jobs exercised pinned Syft installation, six-target archives/SBOMs, native CLI smoke, offline SBOM schema checks and two cold-cache native binary builds on Linux amd64, macOS arm64 and Windows amd64. This is separate from the still-unexecuted tag-only signing workflow.

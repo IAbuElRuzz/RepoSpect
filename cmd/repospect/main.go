@@ -33,9 +33,13 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 		fmt.Fprintln(errOut, "repospect:", scanner.Safe(f.RedactText(err.Error())))
 		return 2
 	}
-	if len(args) == 0 || args[0] == "help" || args[0] == "--help" {
-		fmt.Fprintln(out, "RepoSpect — Inspect before you execute.\nUsage: repospect <scan|trace|deps|install-audit> [path] [flags]\n       repospect <infra|secrets|cicd|agents> scan [path] [flags]\nFlags: --format text|json|sarif|sbom|mermaid|dot --offline --no-color\n       --fail-on info|low|medium|high|critical --config FILE --timeout 30s --osv\nExit: 0 completed, 1 policy threshold, 2 error, 3 incomplete coverage\nAll scans are local and static. See docs/LIMITATIONS.md.")
+	if len(args) == 0 || args[0] == "--help" || args[0] == "-h" || args[0] == "help" && len(args) == 1 {
+		printTopLevelHelp(out)
 		return 0
+	}
+	if args[0] == "help" {
+		// Only the command name matters; extra arguments must never start a scan.
+		args = []string{args[1], "--help"}
 	}
 	cmd := args[0]
 	args = args[1:]
@@ -44,6 +48,7 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 		return 0
 	}
 	category := ""
+	usage := cmd
 	switch cmd {
 	case "scan", "trace":
 	case "deps":
@@ -52,6 +57,10 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 		category = "install"
 	case "infra", "secrets", "cicd", "agents":
 		category = cmd
+		usage = cmd + " scan"
+		if len(args) > 0 && (args[0] == "--help" || args[0] == "-h") {
+			break
+		}
 		if len(args) == 0 || args[0] != "scan" {
 			return fail(errors.New("expected scan subcommand"))
 		}
@@ -68,6 +77,10 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 	flags := flag.NewFlagSet(cmd, flag.ContinueOnError)
 	var flagErrors bytes.Buffer
 	flags.SetOutput(&flagErrors)
+	flags.Usage = func() {
+		fmt.Fprintf(&flagErrors, "Usage: repospect %s [path] [flags]\n", usage)
+		flags.PrintDefaults()
+	}
 	format := flags.String("format", "text", "report format")
 	threshold := flags.String("fail-on", "", "severity threshold")
 	config := flags.String("config", "", "JSON suppression configuration")
@@ -75,39 +88,22 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 	osv := flags.Bool("osv", false, "send package names and exact versions to OSV")
 	offline := flags.Bool("offline", false, "forbid network access")
 	flags.Bool("no-color", true, "plain terminal output")
-	// Accept flags before or after a single path, without interpreting path contents as commands.
-	path := "."
-	positionals := []string{}
-	reordered := []string{}
-	valueFlags := map[string]bool{"--format": true, "--fail-on": true, "--config": true, "--timeout": true}
-	for i := 0; i < len(args); i++ {
-		a := args[i]
-		if strings.HasPrefix(a, "-") {
-			reordered = append(reordered, a)
-			if valueFlags[a] {
-				if i+1 >= len(args) {
-					return fail(errors.New("missing flag value"))
-				}
-				i++
-				reordered = append(reordered, args[i])
-			}
-		} else {
-			positionals = append(positionals, a)
-		}
+	// Collect flags across the command line while keeping everything after -- literal.
+	path, reordered, parseInputErr := scanArguments(args)
+	if parseInputErr != nil {
+		return fail(parseInputErr)
 	}
 	if err := flags.Parse(reordered); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
-			fmt.Fprint(errOut, flagErrors.String())
+			fmt.Fprint(out, flagErrors.String())
+			return 0
 		} else {
 			fmt.Fprint(errOut, scanner.Safe(f.RedactText(flagErrors.String())))
 		}
 		return 2
 	}
-	if len(positionals) > 1 {
-		return fail(errors.New("expected one path"))
-	}
-	if len(positionals) == 1 {
-		path = positionals[0]
+	if flags.NArg() != 0 {
+		return fail(errors.New("unexpected positional arguments; use -- before a path beginning with -"))
 	}
 
 	switch *format {
@@ -207,17 +203,69 @@ func run(ctx context.Context, args []string, out, errOut io.Writer) int {
 	return 0
 }
 
+func printTopLevelHelp(out io.Writer) {
+	fmt.Fprintln(out, "RepoSpect — Inspect before you execute.")
+	fmt.Fprintln(out, "Usage: repospect <command> [path] [flags]")
+	fmt.Fprintln(out, "Commands: scan, trace, deps, install-audit, infra scan, secrets scan, cicd scan, agents scan, diff, version")
+	fmt.Fprintln(out, "Also available: image and explain (not implemented; fail explicitly).")
+	fmt.Fprintln(out, "Scan flags: --format text|json|sarif|sbom|mermaid|dot --offline --no-color")
+	fmt.Fprintln(out, "            --fail-on info|low|medium|high|critical --config FILE --timeout 30s --osv")
+	fmt.Fprintln(out, "Use -- before a path that begins with -.")
+	fmt.Fprintln(out, "Exit: 0 completed, 1 policy threshold, 2 error, 3 incomplete coverage.")
+	fmt.Fprintln(out, "All repository inspection is local and static unless a network option is explicitly requested. See docs/LIMITATIONS.md.")
+}
+
+func scanArguments(args []string) (string, []string, error) {
+	path := "."
+	positionals := []string{}
+	reordered := []string{}
+	valueFlags := map[string]bool{"format": true, "fail-on": true, "config": true, "timeout": true}
+	flagsEnded := false
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if a == "--" && !flagsEnded {
+			flagsEnded = true
+			continue
+		}
+		if flagsEnded || !strings.HasPrefix(a, "-") {
+			positionals = append(positionals, a)
+			continue
+		}
+		reordered = append(reordered, a)
+		name, _, hasValue := strings.Cut(a, "=")
+		if valueFlags[strings.TrimPrefix(strings.TrimPrefix(name, "-"), "-")] && !hasValue {
+			if i+1 >= len(args) || args[i+1] == "--" || strings.HasPrefix(args[i+1], "-") {
+				return "", nil, fmt.Errorf("missing value for %s", name)
+			}
+			i++
+			reordered = append(reordered, args[i])
+		}
+	}
+	if len(positionals) > 1 {
+		return "", nil, errors.New("expected one path")
+	}
+	if len(positionals) == 1 {
+		path = positionals[0]
+	}
+	return path, reordered, nil
+}
+
 func diff(ctx context.Context, args []string, out, errOut io.Writer) int {
 	flags := flag.NewFlagSet("diff", flag.ContinueOnError)
 	var flagErrors bytes.Buffer
 	flags.SetOutput(&flagErrors)
+	flags.Usage = func() {
+		fmt.Fprintln(&flagErrors, "Usage: repospect diff [flags]")
+		flags.PrintDefaults()
+	}
 	base := flags.String("base", "main", "base revision")
 	head := flags.String("head", "HEAD", "head revision")
 	format := flags.String("format", "text", "text or json")
 	timeout := flags.Duration("timeout", 30*time.Second, "timeout")
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
-			fmt.Fprint(errOut, flagErrors.String())
+			fmt.Fprint(out, flagErrors.String())
+			return 0
 		} else {
 			fmt.Fprint(errOut, scanner.Safe(f.RedactText(flagErrors.String())))
 		}

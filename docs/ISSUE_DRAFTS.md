@@ -348,7 +348,7 @@ Labels: priority:P1, area:trace. Milestone: v0.5. Epic: Trace. Dependencies: RS-
 
 Literal references cannot explain language-level flow. Select static parser, implement small npm/JS paths first then Python; typed edges with unresolved states.
 
-Evidence: internal/scanner/trace.go; docs/ROADMAP.md M2. Current state: No language AST.
+Evidence: internal/scanner/trace.go; docs/ROADMAP.md M2. Current state: Partial: JavaScript modules, calls and constant process launches from traced entry points; Python, TypeScript and an independent corpus pending.
 
 Acceptance criteria:
 

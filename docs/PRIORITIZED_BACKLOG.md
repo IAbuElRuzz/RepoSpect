@@ -433,7 +433,7 @@ Acceptance criteria:
 - **User problem:** Literal references cannot explain language-level flow
 - **User segment:** Security/AI-assisted developers
 - **Proposed solution:** Select static parser, implement small npm/JS paths first then Python; typed edges with unresolved states
-- **Current implementation status:** No language AST
+- **Current implementation status:** Partial: JavaScript modules, calls and constant process launches from traced entry points; Python, TypeScript and an independent corpus pending
 - **Evidence:** internal/scanner/trace.go; docs/ROADMAP.md M2
 - **Expected adoption impact:** High hypothesis: flagship value
 - **Expected security impact:** High if precision validated

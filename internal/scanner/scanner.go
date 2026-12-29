@@ -49,7 +49,7 @@ func stable(parts ...string) string {
 	return hex.EncodeToString(h[:8])
 }
 func (e Engine) Scan(ctx context.Context, root string) (f.Report, error) {
-	r := f.Report{SchemaVersion: f.SchemaVersion, ToolVersion: f.DevelopmentVersion, FingerprintVersion: f.FingerprintVersion, Findings: []f.Finding{}, Graph: f.Graph{Nodes: []f.Node{}, Edges: []f.Edge{}}, Components: []f.Component{}, Coverage: []string{"bounded local text inspection", "npm script references", "heuristic behavior rules"}, Complete: true, Limitations: []string{"Static indicators do not prove execution or compromise", "No AST, general dataflow or binary analysis; transitive inventory limited to npm locks", "No vulnerability database queried; absence of findings is not a clean bill of health"}}
+	r := f.Report{SchemaVersion: f.SchemaVersion, ToolVersion: f.DevelopmentVersion, FingerprintVersion: f.FingerprintVersion, Findings: []f.Finding{}, Graph: f.Graph{Nodes: []f.Node{}, Edges: []f.Edge{}}, Components: []f.Component{}, Coverage: []string{"bounded local text inspection", "npm script references", "JavaScript modules, functions and commands started by traced scripts", "heuristic behavior rules"}, Complete: true, Limitations: []string{"Static indicators do not prove execution or compromise", "JavaScript syntax is analyzed only from traced entry points; no dataflow, other language AST or binary analysis; transitive inventory limited to npm locks", "No vulnerability database queried; absence of findings is not a clean bill of health"}}
 	root, err := filepath.Abs(root)
 	if err != nil {
 		return r, err
@@ -223,7 +223,10 @@ func (e Engine) Scan(ctx context.Context, root string) (f.Report, error) {
 		}
 	}
 	inventory(&r, files)
-	buildGraph(&r, files, o)
+	buildGraph(ctx, &r, files, o)
+	if err := ctx.Err(); err != nil {
+		return r, err
+	}
 	if len(files) <= 500 {
 		correlate(&r, files, o)
 	} else {
@@ -296,7 +299,7 @@ func jsonLine(body, key string) int {
 	}
 	return strings.Count(body[:i], "\n") + 1
 }
-func buildGraph(r *f.Report, files map[string]string, o Options) {
+func buildGraph(ctx context.Context, r *f.Report, files map[string]string, o Options) {
 	scripts := map[string]map[string]string{}
 	names := make([]string, 0, len(files))
 	for n := range files {
@@ -399,7 +402,7 @@ func buildGraph(r *f.Report, files map[string]string, o Options) {
 
 	}
 
-	shellGraph(r, files, scripts)
+	jsGraph(ctx, r, files, scripts, shellGraph(r, files, scripts))
 	sort.Slice(r.Components, func(i, j int) bool {
 		a, b := r.Components[i], r.Components[j]
 		return a.Ecosystem+a.Name+a.Version < b.Ecosystem+b.Name+b.Version

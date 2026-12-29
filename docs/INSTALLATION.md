@@ -4,7 +4,7 @@ RepoSpect is in early development. No public binary release was available at the
 
 ## Build from reviewed source
 
-Install Go 1.24 or later separately, review this project's source, and run from its root:
+Install Go 1.26 or later separately, review this project's source, and run from its root:
 
 ```sh
 go build -trimpath -o bin/repospect ./cmd/repospect

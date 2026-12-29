@@ -46,6 +46,12 @@ func correlate(r *f.Report, files map[string]string, o Options) {
 	for _, edge := range r.Graph.Edges {
 		outgoing[edge.From] = append(outgoing[edge.From], edge.To)
 	}
+	indicators := map[string]map[string]bool{"credential-access": {}, "network": {}}
+	for _, finding := range r.Findings {
+		if files, ok := indicators[finding.Category]; ok {
+			files[finding.Evidence[0].File] = true
+		}
+	}
 	for _, node := range r.Graph.Nodes {
 		if node.Kind != "script" {
 			continue
@@ -64,12 +70,8 @@ func correlate(r *f.Report, files map[string]string, o Options) {
 				continue
 			}
 			seen[current] = true
-			for _, finding := range r.Findings {
-				if finding.Evidence[0].File == current {
-					credentials = credentials || finding.Category == "credential-access"
-					network = network || finding.Category == "network"
-				}
-			}
+			credentials = credentials || indicators["credential-access"][current]
+			network = network || indicators["network"][current]
 			queue = append(queue, outgoing[current]...)
 		}
 		if credentials && network {

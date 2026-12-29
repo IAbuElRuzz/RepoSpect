@@ -59,7 +59,8 @@ func TestShellSupportedTargets(t *testing.T) {
 			if count != 1 {
 				t.Fatalf("got %d confirmed script targets", count)
 			}
-			if r.Module("trace").Inputs != 1 || r.Module("trace").Analyzed != 1 {
+			// The shell file and the JavaScript file it starts are separate inputs.
+			if r.Module("trace").Inputs != 2 || r.Module("trace").Analyzed != 2 {
 				t.Fatal("shell input not counted")
 			}
 		})

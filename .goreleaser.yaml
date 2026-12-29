@@ -16,6 +16,7 @@ archives:
         formats: [zip]
     files:
       - LICENSE
+      - THIRD_PARTY_LICENSES.txt
       - README.md
       - SECURITY.md
       - CHANGELOG.md

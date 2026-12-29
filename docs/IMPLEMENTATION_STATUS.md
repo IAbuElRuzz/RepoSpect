@@ -1,5 +1,11 @@
 # Implementation status
 
+## 2026-12-29 — RS-P18 JavaScript slice
+
+Added parser-backed JavaScript paths from traced entry points; grammar, budgets and gaps are in [LIMITATIONS.md](LIMITATIONS.md). goja was chosen after comparing candidates: go-fast exhausted the stack on deeply nested input, tdewolff/parse exposes no syntax positions, and esbuild links a full bundler. Static import/export is rewritten in place with offsets preserved because goja parses scripts only.
+
+Tests cover confirmed paths, non-invocations, unresolved operations, exact ranges, hostile input and a fuzz target; `go vet` and `go test -race ./...` pass locally. Static scans of published esbuild, cypress, node-sass, puppeteer and ngrok packages completed without unsupported JavaScript syntax; esbuild's reported launch and unresolved commands were checked against its source. This is not an accuracy measurement. RS-P10 and the remainder of RS-P11 are still open, as are Python, TypeScript and secret flows (RS-P21).
+
 ## 2026-12-29 — RS-P07 argument and help correctness
 
 Fixed the reproduced target-selection bug: paths after `--` are strictly positional. Help exits 0 on stdout without scanning. Regression tests cover delimiter, flag ordering, spaces/Unicode, missing values, unknown flags and help forms; `go vet` and `go test -race ./...` pass locally on macOS. Hosted validation is pending. P07 remains partial: text confidence/impact/review guidance and shell completions are not implemented.

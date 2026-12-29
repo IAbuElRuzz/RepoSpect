@@ -28,6 +28,17 @@ def compare(expected, attempts):
         raise ValueError('Packaged binary differs from cold-cache committed-source builds')
 
 
+def rebuild_env(tmp, attempt, module_cache):
+    """Empty build and module caches, with no network. Dependencies come from the
+    host's download cache through a file proxy, so go.sum verifies every module."""
+    downloads = (Path(module_cache) / 'cache' / 'download').resolve()
+    return dict(os.environ, CGO_ENABLED='0', GOTOOLCHAIN='local', GOPROXY=downloads.as_uri(),
+                GOSUMDB='off', GONOSUMDB='', GONOPROXY='', GOPRIVATE='', GOINSECURE='',
+                GOENV='off', GOWORK='off', GOFLAGS='-modcacherw', GOEXPERIMENT='',
+                GOCACHE=str(Path(tmp) / f'cache-{attempt}'),
+                GOMODCACHE=str(Path(tmp) / f'modcache-{attempt}'), GOAMD64='v1', GOARM64='v8.0')
+
+
 def reproduce(dist, all_targets=False):
     dist = dist.resolve()
     root = Path(__file__).resolve().parent.parent
@@ -53,6 +64,7 @@ def reproduce(dist, all_targets=False):
     if set(expected) != wanted:
         raise ValueError('Missing requested binary target')
     results = {target: [] for target in expected}
+    module_cache = run(['go', 'env', 'GOMODCACHE'], root)
     with tempfile.TemporaryDirectory(prefix='repospect-rebuild-') as tmp:
         for attempt in range(2):
             work = Path(tmp) / f'source-{attempt}'
@@ -67,10 +79,7 @@ def reproduce(dist, all_targets=False):
                         dest.write_bytes(archive.extractfile(item).read())
                     else:
                         raise ValueError('Committed source contains a special archive member')
-            env = dict(os.environ, CGO_ENABLED='0', GOTOOLCHAIN='local', GOPROXY='off',
-                       GOSUMDB='off', GOENV='off', GOWORK='off', GOFLAGS='', GOEXPERIMENT='',
-                       GOCACHE=str(Path(tmp) / f'cache-{attempt}'),
-                       GOMODCACHE=str(Path(tmp) / f'modcache-{attempt}'), GOAMD64='v1', GOARM64='v8.0')
+            env = rebuild_env(tmp, attempt, module_cache)
             for target in sorted(expected):
                 env.update(GOOS=target[0], GOARCH=target[1])
                 output = Path(tmp) / f'binary-{attempt}-{target[0]}-{target[1]}'

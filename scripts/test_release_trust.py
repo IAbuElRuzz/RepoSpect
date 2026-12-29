@@ -50,6 +50,18 @@ class ReleaseTrustTests(unittest.TestCase):
             self.assertFalse(dest.exists())
 
 class ReproducibilityTests(unittest.TestCase):
+    def test_rebuild_is_cold_and_offline(self):
+        from reproduce_release import rebuild_env
+        cache = Path(__file__).resolve().parent
+        env = rebuild_env('scratch', 0, cache)
+        self.assertEqual(env['GOPROXY'], (cache / 'cache' / 'download').as_uri())
+        self.assertTrue(env['GOPROXY'].startswith('file://'))
+        self.assertNotIn(',', env['GOPROXY'])
+        self.assertEqual(env['GONOPROXY'] + env['GOPRIVATE'], '')
+        for name in ('GOCACHE', 'GOMODCACHE'):
+            self.assertEqual(Path(env[name]).parent, Path('scratch'))
+            self.assertNotEqual(env[name], rebuild_env('scratch', 1, cache)[name])
+
     def test_comparison_rejects_mismatch_and_missing_attempt(self):
         from reproduce_release import compare
         compare('digest', ['digest', 'digest'])

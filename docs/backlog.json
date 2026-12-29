@@ -248,7 +248,7 @@
       "user_problem": "First users misread help and partial scans",
       "user_segment": "Individual developers",
       "proposed_solution": "Consistent command parsing/help, delimiter, stderr diagnostics and concise confidence/coverage summary",
-      "current_implementation_status": "Partial CLI",
+      "current_implementation_status": "Partial: `--` delimiter, flag ordering and command help fixed and locally tested; text review guidance and shell completions pending",
       "evidence": [
         "cmd/repospect/main.go: run, diff; internal/reporting/report.go: Write; F11"
       ],

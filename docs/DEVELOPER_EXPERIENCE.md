@@ -46,7 +46,9 @@ Build RepoSpect itself from the reviewed checkout, then run `repospect trace tes
 The 60-second target includes downloading/verifying/extracting and understanding one finding. Record cold and warm runs separately, hardware/network, prerequisites, OS, retries, assistance and failures. Five participants is an initial usability sample, not a population estimate; report medians/ranges and counts, never only successful attempts.
 
 
-## Next implementation slice — P07 argument and help correctness
+## P07 argument and help correctness
+
+Status, 2026-12-29: the argument/help slice below is implemented and locally tested; the text guidance and completion work is still open. The original plan and baseline evidence follow.
 
 Rechecked against the unchanged CLI implementation now at commit `39ce9ce` on 2026-12-09: `scan --help` and `diff --help` return 2 with help on stderr; top-level help returns 0 but omits diff/version. A controlled temporary directory containing an empty `-review` directory and one unrelated benign text file reproduces a more serious target-selection bug: `scan --offline --format json -- -review` scans the current directory and reports one file, instead of scanning the requested empty directory. No target code was executed. The manual reorder loop puts dash-prefixed positionals into the flag parser's unused remainder.
 

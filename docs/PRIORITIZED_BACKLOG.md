@@ -179,7 +179,7 @@ Acceptance criteria:
 - **User problem:** First users misread help and partial scans
 - **User segment:** Individual developers
 - **Proposed solution:** Consistent command parsing/help, delimiter, stderr diagnostics and concise confidence/coverage summary
-- **Current implementation status:** Partial CLI
+- **Current implementation status:** Partial: `--` delimiter, flag ordering and command help fixed and locally tested; text review guidance and shell completions pending
 - **Evidence:** cmd/repospect/main.go: run, diff; internal/reporting/report.go: Write; F11
 - **Expected adoption impact:** High: activation
 - **Expected security impact:** Medium: prevent policy misuse

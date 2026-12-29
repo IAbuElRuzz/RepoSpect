@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### CLI arguments and help
+
+- Scan the requested path when it follows `--`; previously a dash-prefixed path could silently scan the current directory instead.
+- Command help now exits 0 on stdout (previously 2 on stderr), including `-h`, `help COMMAND` and category commands. Top-level help lists every command and labels image/explain as not implemented.
+- Accept single-dash value flags such as `-format json`; reject missing flag values. A separate value beginning with `-` now requires the `--flag=value` form.
+
 ### Release trust foundation
 
 - Preserve pinned upstream schema/license bytes on Windows; fix the hosted CRLF digest regression.

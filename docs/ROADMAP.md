@@ -1,10 +1,24 @@
 # Missing-feature implementation roadmap
 
-This plan is based on inspection of the current source, not an assumption that a CLI command means its full module exists. Work listed below is planned unless explicitly described as current behavior. The 2026-12-08 assessment ran project-owned tests and inert scan probes; no feature implementation is part of this planning update. See [the verified assessment](REPOSITORY_ASSESSMENT.md), [product release mapping](PRODUCT_ADOPTION_ROADMAP.md) and [prioritized backlog](PRIORITIZED_BACKLOG.md). This file remains the authoritative technical roadmap; calendar targets are conditional.
+This plan is based on inspection of the current source, not an assumption that a CLI command means its full module exists. Work listed below is planned unless explicitly described as current behavior. The 2026-12-08 assessment ran project-owned tests and inert scan probes. Descriptions of current behavior were last checked on 2026-12-29 against `main` at 1cac099. See [the verified assessment](REPOSITORY_ASSESSMENT.md), [product release mapping](PRODUCT_ADOPTION_ROADMAP.md) and [prioritized backlog](PRIORITIZED_BACKLOG.md). This file remains the authoritative technical roadmap; calendar targets are conditional.
 
 ## Execution update
 
-The first RS-P01–P03 slice has been implemented and locally validated: output metadata redaction, the reproduced coverage contradictions, and conservative unsupported-shell handling. See [validation and remaining limitations](IMPLEMENTATION_STATUS.md). RS-P04 now adds pinned scan JSON/SARIF/CycloneDX schema validation, consistent version metadata and honest inventory exports. RS-P05 now has six validated snapshot archives and native macOS amd64 packaged smoke; hosted packaging also passed on Linux amd64, macOS arm64 and Windows amd64. RS-P06 adds validated release inventories and same-builder binary comparisons; signing/offline authenticity still require a real tagged run. M1/M2 are still partial; diff/baseline compatibility, deeper semantics and remaining release validation are required.
+The first RS-P01–P03 slice has been implemented and locally validated: output metadata redaction, the reproduced coverage contradictions, and conservative unsupported-shell handling. See [validation and remaining limitations](IMPLEMENTATION_STATUS.md). RS-P04 now adds pinned scan JSON/SARIF/CycloneDX schema validation, consistent version metadata and honest inventory exports. RS-P05 now has six validated snapshot archives and native macOS amd64 packaged smoke; hosted packaging also passed on Linux amd64, macOS arm64 and Windows amd64. RS-P06 adds validated release inventories and same-builder binary comparisons, also exercised in [hosted CI at 39ce9ce](https://github.com/IAbuElRuzz/RepoSpect/actions/runs/48270032950); signing/offline authenticity still require a real tagged run. M1/M2 are still partial; diff/baseline compatibility, deeper semantics and remaining release validation are required.
+
+2026-12-29: the argument and help part of RS-P07 is on `main` (1cac099). Paths after `--` are literal, command help exits 0 on stdout without scanning, and missing flag values are rejected. It passed local tests; [hosted CI for that commit](https://github.com/IAbuElRuzz/RepoSpect/actions/runs/52509572507) had not finished when this was written. RS-P07 remains partial: text review guidance and shell completions are not implemented.
+
+Remaining v0.1 work follows the [prioritized backlog](PRIORITIZED_BACKLOG.md): finish RS-P05–P07 and RS-P09, establish disclosure ownership (RS-P17), cover the v0.1 subsets of RS-P10/P11, then observe first use (RS-P08). Parser-backed JavaScript/Python paths (RS-P18) are not implemented and depend on RS-P03, RS-P10 and RS-P11; the last two are still open.
+
+### Unmerged work
+
+The `feat/surface-foundation` branch (7d42c4d) is not part of `main`. Its [pull request](https://github.com/IAbuElRuzz/RepoSpect/pull/1) was closed without merging on 2026-12-29, after hosted CI had passed on that commit. No later integration decision is recorded here. The branch contains:
+
+- Detection of commands that supported tools can run automatically: VS Code folder-open tasks, dev container lifecycle commands, Claude Code/Gemini CLI/Cursor hooks, local MCP server commands and direnv files. Triggers feed the existing shell trace and lead the text report (related to M2 and M5).
+- Scan JSON 1.3, which lists the trigger families considered and marks coverage partial when recognized but unmodeled ones are present, plus a `check` command that runs the same analysis as `scan` (M1, M7).
+- Reporting of each matching line up to a per-file cap, network references hidden by default, and remote archives that skip unsupported or over-budget members with partial coverage instead of failing (M1, M7).
+
+It predates the RS-P07 change and conflicts with it in the CLI code. The auto-run detection has no matching backlog item; RS-P22 covers semantic configuration analysis more broadly. The milestone descriptions below cover `main` only.
 
 ## Priorities and delivery order
 
@@ -24,7 +38,7 @@ Start with M1, then M2. M3 can follow without waiting for all language analysis.
 
 ## M1 — Correctness and coverage foundation
 
-Current: schema 1.1 includes per-module coverage, reason codes, evidence ranges/provenance, semantic fingerprints and separate occurrence IDs. Config validation and a trusted external-tool runner also exist. These foundations are partial: some legacy failure paths bypass module records, report schemas lack conformance tests, and metadata redaction is incomplete. Scanner/report interfaces exist but much detection remains concentrated in one engine.
+Current: scan JSON schema 1.2 includes per-module coverage, reason codes, evidence ranges/provenance, semantic fingerprints, separate occurrence IDs and tool/fingerprint versions. Scan JSON, SARIF and CycloneDX output have pinned offline schema tests, and all report formats redact supported credential patterns in metadata. Config validation and a trusted external-tool runner also exist. These foundations are partial: the reproduced coverage contradictions are fixed but not every producer has been audited, redaction is pattern-based, and diff JSON is unversioned. Scanner/report interfaces exist but much detection remains concentrated in one engine.
 
 Missing work:
 
@@ -35,17 +49,17 @@ Missing work:
 - Define small detector, graph, scorer and policy contracts. Keep changes focused on concrete module needs.
 - Extend the existing trusted tool runner into explicitly selected adapters with controlled arguments/environment, deadlines, bounded output, validated schemas and no repository-controlled configuration or plugins. Network and process-tree isolation are not supplied by the runner. An adapter is not enabled until its no-execution behavior is verified.
 - Preserve implemented pinned JSON/SARIF/CycloneDX validation, tool/fingerprint versions and SBOM component identity/coverage. Extend schemas and interoperability tests as producers evolve; add resolved dependency relationships only when inventory evidence supports them. Version diff/baseline contracts in M7.
-- Preserve implemented actual-rule-ID validation, the 64 KiB size limit and strict JSON parsing; add scoped suppression provenance, expiry and metadata redaction.
+- Preserve implemented actual-rule-ID validation, the 64 KiB size limit and strict JSON parsing; add scoped suppression provenance and expiry. Preserve the implemented metadata redaction and its all-format tests.
 
 Acceptance: malformed manifests, truncated parser input, missing tools, timeouts and invalid tool output never appear as completed clean coverage; schema tests pass; finding fingerprints survive unrelated line movement; hostile fixtures never launch repository commands or disclose secret values in reports.
 
 ## M2 — RepoSpect Trace and installation analysis
 
-Current: graph nodes include files, npm scripts, indicators, lifecycle entrypoints, parsed commands and unresolved targets. A restricted handwritten shell parser models selected invocations/npm chains alongside inferred literal references. It has correctness gaps and no dedicated parser test suite. Comments and strings can create inferred references. Correlation is co-occurrence, not dataflow.
+Current: graph nodes include files, npm scripts, indicators, lifecycle entrypoints, parsed commands and unresolved targets. A restricted handwritten shell parser models selected invocations/npm chains alongside inferred literal references. Dedicated regression tests and a parser fuzz target cover this subset; interpreter options, pipelines, conditionals and dynamic targets reduce coverage instead of creating confirmed targets. General shell semantics remain unsupported. Comments and strings can create inferred references. Correlation is co-occurrence, not dataflow.
 
 Missing work:
 
-1. Correct and test the existing simple-shell/npm parser, including npm run chains, conditional working directories and interpreter arguments. Inline interpreter bodies and unsupported expansion must be explicitly unresolved. Extend grammar only after this gate.
+1. Preserve the corrected and tested simple-shell/npm subset (RS-P03): npm run chains resolve, while conditional working directories, inline interpreter bodies and unsupported expansion stay explicitly unresolved. Extend grammar only with equivalent tests.
 2. Add JavaScript/TypeScript and Python parsers. Model imports, selected function calls, child processes and relevant constant propagation. Parser dependencies must not require executing target-language code.
 3. Add typed graph nodes for entry points, functions, commands, sensitive resources, destinations, dependencies, container entrypoints and CI jobs as each producer becomes available.
 4. Add typed executes/imports/reads/writes/downloads/connects-to edges with exact evidence and confirmed/inferred/unresolved status.
@@ -115,7 +129,7 @@ Acceptance: inert multilayer fixtures verify deleted/overwritten file behavior, 
 
 ## M7 — Diff, policies, acquisition and CLI completion
 
-Current: diff compares committed snapshots using fingerprints when available, with rule/path/description fallback; remote acquisition is anonymous GitHub HEAD only; explain is unsupported; configuration primarily offers global rule suppression.
+Current: diff compares committed snapshots using fingerprints when available, with rule/path/description fallback; remote acquisition is anonymous GitHub HEAD only; explain is unsupported; configuration primarily offers global rule suppression. Scan commands accept `--` before a dash-prefixed path and flags on either side of the path; per-command help exits 0 on stdout (RS-P07, partial).
 
 Missing work:
 
@@ -124,14 +138,14 @@ Missing work:
 - Add path/rule/severity policy scopes, suppression expiry and auditable reasons. Keep repository-supplied policy untrusted unless explicitly selected.
 - Implement offline deterministic explain from an explicitly selected saved report or local report store. No hidden source caching; document retention and permissions.
 - Add safe branch/tag/commit selection, resolved revision provenance, authenticated acquisition using explicitly supplied credentials, and selected additional hosts. Prefer immutable commit acquisition; never persist credentials in reports or temporary files unnecessarily.
-- Replace ad hoc CLI argument reordering with a consistent command parser; add -- delimiter support, per-command help, completion, output files, structured diagnostics and progress confined to stderr. Add opt-in color with no-color/environment support.
+- Preserve the implemented `--` delimiter, flag-value checks and per-command help. Add text confidence/impact/review guidance, shell completion, output files, structured diagnostics and progress confined to stderr. Add opt-in color with no-color/environment support.
 - Make file inclusion/exclusion and limits configurable with safe ceilings and explicit coverage consequences.
 
 Acceptance: diff detects a changed destination or permission even if the lexical rule is unchanged; line shifts do not create finding churn; machine output contains no progress text; paths beginning with '-' work through '--'; credentials and repository-owned configuration cannot silently change scan behavior.
 
 ## M8 — Evaluation, hardening and release gate
 
-Current: unit/integration/race tests and vet passed in the 2026-12-08 assessment across eight packages. Hosted CI at b592501 succeeded on Ubuntu, macOS and Windows. Historical brief fuzz/cross-build checks exist. RS-P05 now validates local six-target snapshot contents/checksums and macOS amd64 packaged runtime. Hosted P05 package jobs passed on three OS families. RS-P06 release SBOMs and local six-target binary repeatability pass; actual signing and native installation on the remaining targets remain unverified; no independent accuracy corpus exists.
+Current: unit/integration/race tests and vet passed in the 2026-12-08 assessment across eight packages. Hosted CI at b592501 succeeded on Ubuntu, macOS and Windows. Historical brief fuzz/cross-build checks exist. RS-P05 now validates local six-target snapshot contents/checksums and macOS amd64 packaged runtime. Hosted P05 package jobs passed on three OS families. RS-P06 release SBOMs and same-builder binary repeatability pass locally for six targets, and hosted package jobs at 39ce9ce repeated the native comparison on three OS families; actual signing and native installation on the remaining targets remain unverified; no independent accuracy corpus exists.
 
 Missing work:
 
@@ -140,7 +154,7 @@ Missing work:
 - Expand parser/archive/image/tool-output fuzzing; test traversal, symlink races, filename controls, Windows reserved paths, case collisions, duplicate members, decompression bombs and malicious Git metadata/configuration.
 - Test runtime behavior on macOS/Linux/Windows and amd64/arm64 where runners are available. Cross-compilation alone is not runtime testing.
 - Add subprocess isolation/resource limits where practical, process-tree cancellation and an independent threat-model/security review.
-- Execute hosted CI and a draft release; validate GoReleaser, checksums, SBOM/provenance, reproducible-build comparisons, signing and signature verification. Establish a monitored private vulnerability-reporting channel and support policy before claiming production support.
+- Execute a tagged draft release; validate provenance, signing and signature verification on real assets, independent-builder comparisons and offline bundle verification. Keep the hosted CI, GoReleaser snapshot, checksum, SBOM and same-builder checks passing. Establish a monitored private vulnerability-reporting channel and support policy before claiming production support.
 
 Acceptance: all advertised formats/modules have correctness, benign and adversarial fixtures; coverage failures remain visible; published metrics are reproducible; runtime matrix and a draft release are validated; release signatures and checksums verify. No production-readiness claim before these gates are met.
 
@@ -154,10 +168,12 @@ Acceptance: the complete deterministic CLI works with AI disabled; no secret can
 
 ## First implementation batch
 
-1. Close metadata redaction and module-coverage inconsistencies identified in the assessment (RS-P01/P02).
-2. Constrain and test existing shell/npm parsing before extending it (RS-P03).
-3. Validate evidence/fingerprint and output-schema contracts (RS-P04); retain the tool runner foundation, with adapters gated on separate validation.
-4. Validate distribution and first-use workflows for a narrowly scoped preview (RS-P05–P09).
-5. Add an independently labeled benign/suspicious corpus and publish the first measured baseline (RS-P10).
+Status as of 2026-12-29:
+
+1. Close metadata redaction and module-coverage inconsistencies identified in the assessment (RS-P01/P02). First batch validated; on `main`.
+2. Constrain and test existing shell/npm parsing before extending it (RS-P03). First batch validated; on `main`.
+3. Validate evidence/fingerprint and output-schema contracts (RS-P04); retain the tool runner foundation, with adapters gated on separate validation. Scan reports validated; on `main`. Diff contracts remain in RS-P13.
+4. Validate distribution and first-use workflows for a narrowly scoped preview (RS-P05–P09). Partial: RS-P05, P06, P07 and P09 have work on `main`; RS-P08 has not started.
+5. Add an independently labeled benign/suspicious corpus and publish the first measured baseline (RS-P10). Not started; only regression tests exist.
 
 This batch should finish before broadening advertised detection coverage. Update IMPLEMENTATION_STATUS.md after each milestone with changed files, tests actually executed, remaining gaps and security trade-offs.

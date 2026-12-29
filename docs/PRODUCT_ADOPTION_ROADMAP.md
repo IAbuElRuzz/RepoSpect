@@ -15,19 +15,21 @@ Calendar windows start after roadmap approval and assignment of maintainers. Cap
 
 | Technical milestone | Verified maturity | Product release relationship |
 | --- | --- | --- |
-| M1 | Coverage records, fingerprints, evidence fields, config validation and tool runner already exist; contracts remain partial | Correctness subset gates v0.1; schema and identity validation continue in v0.2 |
-| M2 | Simple shell/npm syntax exists alongside inferred lexical references; no JS/Python AST or dataflow | Correct current claims before v0.1; deepen supported grammar in v0.2 and later |
+| M1 | Coverage records, fingerprints, evidence fields, config validation, tool runner and pinned scan-report schema tests exist; diff contracts remain partial | Correctness subset gates v0.1; schema and identity validation continue in v0.2 |
+| M2 | Simple shell/npm syntax with dedicated tests exists alongside inferred lexical references; no JS/Python AST or dataflow | Correct current claims before v0.1; deepen supported grammar in v0.2 and later |
 | M3 | Declaration inventory, npm locks and opt-in OSV exist | Coverage fixes early; resolved graphs and ecosystems after M1 |
 | M4 | Lexical credential indicators only | Selected source-to-sink work only after M2 and redaction gates |
-| M5 | Lexical infrastructure/workflow/agent rules | Semantic parsers depend on M1; cross-file correlation on M2 |
+| M5 | Lexical infrastructure/workflow/agent rules on `main`; auto-run configuration detection only on an unmerged branch | Semantic parsers depend on M1; cross-file correlation on M2 |
 | M6 | Explicit unsupported command | Defer calendar scheduling until pilot demand; retain M1/M3 prerequisites |
-| M7 | Snapshot diff exists; baseline policies and consistent help do not | CLI fixes in v0.1; reviewed baselines/Action in v0.3 |
-| M8 | Local tests and hosted three-OS CI pass; no released artifacts or accuracy corpus | Gates every release for its advertised scope; v1.0 adds independent review |
+| M7 | Snapshot diff, `--` delimiter and consistent command help exist; baseline policies, text review guidance and shell completions do not | Remaining CLI work in v0.1; reviewed baselines/Action in v0.3 |
+| M8 | Local tests, snapshot packaging, release SBOMs and same-builder comparisons pass, including hosted three-OS CI at 39ce9ce; no signed or released artifacts and no accuracy corpus | Gates every release for its advertised scope; v1.0 adds independent review |
 | M9 | Not implemented | Optional explanations and further ecosystems after M1/M2; no required AI |
 
 M8 does not require all future M1–M9 features for a preview: it verifies everything that preview advertises. This preserves the technical graph while allowing independently useful smaller releases.
 
 ## Ten highest-impact actions
+
+The reasons below describe the 2026-12-08 baseline. Status on 2026-12-29: P01–P04 have validated first batches on `main`; P05, P06, P07 and P09 are partial; P08 and P10 have not started. The order is unchanged.
 
 1. **P01: redact metadata too.** A synthetic token in a filename reaches report JSON; privacy is foundational.
 2. **P02: reconcile coverage.** Malformed package manifests and Go replacements produce misleading module status.
@@ -67,3 +69,10 @@ Execution update — 2026-12-09: pushed P04/P05; hosted packaging passed on Linu
 
 
 Hosted validation at 39ce9ce: [all six test/package jobs passed](https://github.com/IAbuElRuzz/RepoSpect/actions/runs/48270032950). The package jobs exercised pinned Syft installation, six-target archives/SBOMs, native CLI smoke, offline SBOM schema checks and two cold-cache native binary builds on Linux amd64, macOS arm64 and Windows amd64. This is separate from the still-unexecuted tag-only signing workflow. Next selected implementation slice: P07 argument/help correctness, including the reproduced dash-path target-selection failure; see DEVELOPER_EXPERIENCE.md.
+
+
+Execution update — 2026-12-29: the P07 argument/help slice is on `main` at 1cac099 and passes local tests; [hosted CI for that commit](https://github.com/IAbuElRuzz/RepoSpect/actions/runs/52509572507) had not finished when this was written. The reproduced dash-path failure is fixed. P07 remains partial: text confidence/impact/review guidance and shell completions are open.
+
+Auto-run configuration detection, scoped coverage and a `check` command exist only on `feat/surface-foundation`. That pull request was closed without merging on 2026-12-29. The auto-run work has no backlog item, so it is not assigned to a horizon or release here; see the [technical roadmap](ROADMAP.md#unmerged-work).
+
+Next execution order is unchanged in substance: finish P07 and P09, establish P17 disclosure ownership, and close the remaining P05 installation checks. The P06 tagged rehearsal still needs separate authorization. P08 observations wait for an authenticated release candidate and the guide. P18 parser work stays behind P10 and P11, which are still open. No release gate, adoption target or accuracy claim has been met by this update.

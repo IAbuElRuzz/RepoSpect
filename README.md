@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-67e8f9?style=flat-square&amp;labelColor=0b1628" alt="Apache 2.0 license" /></a>
-  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.24%2B-67e8f9?style=flat-square&amp;labelColor=0b1628" alt="Go 1.24 or later" /></a>
+  <a href="go.mod"><img src="https://img.shields.io/badge/Go-1.26%2B-67e8f9?style=flat-square&amp;labelColor=0b1628" alt="Go 1.26 or later" /></a>
   <a href="docs/THREAT_MODEL.md"><img src="https://img.shields.io/badge/local-first-67e8f9?style=flat-square&amp;labelColor=0b1628" alt="Local-first" /></a>
   <a href="docs/IMPLEMENTATION_STATUS.md"><img src="https://img.shields.io/badge/status-early%20development-fbbf24?style=flat-square&amp;labelColor=0b1628" alt="Early development" /></a>
 </p>
@@ -31,7 +31,7 @@ Every finding includes its location, confidence, potential impact and remediatio
 
 ## Try it in a minute
 
-Requires **Go 1.24+**. Build from the repository root:
+Requires **Go 1.26+**. Build from the repository root:
 
 ```sh
 go build -trimpath -o bin/repospect ./cmd/repospect

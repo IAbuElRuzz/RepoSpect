@@ -676,7 +676,7 @@
       "user_problem": "Literal references cannot explain language-level flow",
       "user_segment": "Security/AI-assisted developers",
       "proposed_solution": "Select static parser, implement small npm/JS paths first then Python; typed edges with unresolved states",
-      "current_implementation_status": "No language AST",
+      "current_implementation_status": "Partial: JavaScript modules, calls and constant process launches from traced entry points; Python, TypeScript and an independent corpus pending",
       "evidence": [
         "internal/scanner/trace.go; docs/ROADMAP.md M2"
       ],

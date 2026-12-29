@@ -166,7 +166,10 @@ func localTarget(base, value string, files map[string]string) (string, bool) {
 
 // shellGraph adds syntactically supported invocations; literal references remain
 // separately inferred. Neither relationship proves runtime execution.
-func shellGraph(r *f.Report, files map[string]string, scripts map[string]map[string]string) {
+// It returns the JavaScript files those invocations start.
+func shellGraph(r *f.Report, files map[string]string, scripts map[string]map[string]string) []jsEntry {
+	entries := []jsEntry{}
+	launch := func(target, base string) { entries = append(entries, jsEntry{target, base}) }
 	names := make([]string, 0, len(files))
 	for name := range files {
 		names = append(names, name)
@@ -174,7 +177,7 @@ func shellGraph(r *f.Report, files map[string]string, scripts map[string]map[str
 	sort.Strings(names)
 	for _, name := range names {
 		if strings.HasSuffix(name, ".sh") || strings.HasPrefix(files[name], "#!/bin/sh") || strings.HasPrefix(files[name], "#!/bin/bash") {
-			addShellCommands(r, files, scripts, name, name, path.Dir(name), files[name], 1)
+			addShellCommands(r, files, scripts, name, name, path.Dir(name), files[name], 1, launch)
 		}
 		if hooks, ok := scripts[name]; ok {
 			keys := []string{}
@@ -193,15 +196,16 @@ func shellGraph(r *f.Report, files map[string]string, scripts map[string]map[str
 					r.Graph.Nodes = append(r.Graph.Nodes, f.Node{ID: entry, Kind: "entrypoint", Label: "npm lifecycle: " + key})
 					r.Graph.Edges = append(r.Graph.Edges, f.Edge{From: entry, To: id, Kind: "invokes", Relationship: "inferred", Evidence: f.Evidence{File: name, Line: line, Kind: "manifest", Description: "npm lifecycle entry point when scripts are enabled; operation-dependent"}})
 				}
-				addShellCommands(r, files, scripts, id, name, path.Dir(name), hooks[key], line)
+				addShellCommands(r, files, scripts, id, name, path.Dir(name), hooks[key], line, launch)
 			}
 		}
 	}
+	return entries
 }
 func lifecycle(key string) bool {
 	return key == "preinstall" || key == "install" || key == "postinstall" || key == "prepare"
 }
-func addShellCommands(r *f.Report, files map[string]string, scripts map[string]map[string]string, from, file, base, body string, start int) {
+func addShellCommands(r *f.Report, files map[string]string, scripts map[string]map[string]string, from, file, base, body string, start int, launch func(target, base string)) {
 	r.Module("trace").Inputs++
 	commands, err := parseShell(body)
 	if err != nil {
@@ -209,6 +213,12 @@ func addShellCommands(r *f.Report, files map[string]string, scripts map[string]m
 		return
 	}
 	r.Module("trace").Analyzed++
+	addCommands(r, files, scripts, from, file, base, commands, start, launch)
+}
+
+// addCommands links parsed commands to local targets. launch receives each
+// JavaScript file started from a known working directory.
+func addCommands(r *f.Report, files map[string]string, scripts map[string]map[string]string, from, file, base string, commands []shellCommand, start int, launch func(target, base string)) {
 	if len(commands) > 1000 {
 		r.Issue("trace", "partial", "command_budget", file, "Command limit reached")
 		commands = commands[:1000]
@@ -295,7 +305,15 @@ func addShellCommands(r *f.Report, files map[string]string, scripts map[string]m
 			}
 		}
 		if targetIndex >= 0 && targetIndex < len(words) && !words[targetIndex].Dynamic {
-			if target, ok := localTarget(base, words[targetIndex].Text, files); ok {
+			target, ok := localTarget(base, words[targetIndex].Text, files)
+			isNode := path.Base(exe) == "node" || path.Base(exe) == "nodejs"
+			if !ok && isNode && target != "" {
+				target, ok = resolveModule(target, files)
+			}
+			if ok {
+				if isNode || nodeShebang(files[target]) {
+					launch(target, base)
+				}
 				r.Graph.Edges = append(r.Graph.Edges, f.Edge{From: id, To: target, Kind: "executes", Relationship: "confirmed", Evidence: ev})
 				continue
 			}

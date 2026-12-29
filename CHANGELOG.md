@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### JavaScript path evidence
+
+- Follow JavaScript started by traced npm or shell commands: `require`/`import`, resolvable function calls (including across files) and `child_process` launches, each with an exact source range. Callbacks are inferred, never confirmed.
+- Report computed modules, commands, arguments and working directories, `eval`-style code, missing local modules, native modules, TypeScript and unsupported syntax as partial coverage. Some scans that were complete now exit 3.
+- RS200 now also correlates indicators in modules the hook loads.
+- Building requires Go 1.26. The CLI now includes the pinned goja JavaScript parser; see THIRD_PARTY_LICENSES.txt.
+
 ### CLI arguments and help
 
 - Scan the requested path when it follows `--`; previously a dash-prefixed path could silently scan the current directory instead.

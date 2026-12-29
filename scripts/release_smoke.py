@@ -19,7 +19,7 @@ import zipfile
 from urllib.parse import unquote
 
 TARGETS = {(system, arch) for system in ('linux', 'darwin', 'windows') for arch in ('amd64', 'arm64')}
-REQUIRED = {'LICENSE', 'README.md', 'SECURITY.md', 'CHANGELOG.md', 'ROADMAP.md',
+REQUIRED = {'LICENSE', 'THIRD_PARTY_LICENSES.txt', 'README.md', 'SECURITY.md', 'CHANGELOG.md', 'ROADMAP.md',
             'CONTRIBUTING.md', 'docs/INSTALLATION.md', 'docs/REPORT_CONTRACTS.md',
             'docs/assets/repospect-hero.png', 'docs/assets/fixture-trace.svg',
             'testdata/suspicious/package.json', 'testdata/suspicious/scripts/install.js',
